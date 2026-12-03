@@ -54,12 +54,25 @@ function include(name) {
 }
 
 // ---------------- highscore ----------------
-function hentListe_() {
-  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('scores') || '[]'); } catch (e) { return []; }
+// 'scores' = beste noensinne (maks 50), 'dag_ÅÅÅÅ-MM-DD' = dagens liste (gamle dager slettes automatisk)
+function hentListe_(key) {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(key || 'scores') || '[]'); } catch (e) { return []; }
+}
+
+function idag_() {
+  return Utilities.formatDate(new Date(), 'Europe/Oslo', 'yyyy-MM-dd');
 }
 
 function getScores() {
-  return hentListe_().slice(0, 20);
+  return { all: hentListe_('scores').slice(0, 10), today: hentListe_('dag_' + idag_()).slice(0, 3) };
+}
+
+function leggTil_(key, entry, maks) {
+  const list = hentListe_(key);
+  if (entry.id && list.some(x => x.id === entry.id)) return; // samme runde sendt to ganger
+  list.push(entry);
+  list.sort((a, b) => b.pts - a.pts);
+  PropertiesService.getScriptProperties().setProperty(key, JSON.stringify(list.slice(0, maks)));
 }
 
 function submitScore(e) {
@@ -67,23 +80,26 @@ function submitScore(e) {
   lock.waitLock(10000);
   try {
     const entry = {
+      id: String((e && e.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 20),
       name: String((e && e.name) || 'Cappy').replace(/[<>]/g, '').trim().slice(0, 16) || 'Cappy',
       pts: Math.max(0, Math.min(10000000, Math.floor(Number(e && e.pts) || 0))),
       right: Math.max(0, Math.min(100000, Math.floor(Number(e && e.right) || 0))),
       bosses: Math.max(0, Math.min(1000, Math.floor(Number(e && e.bosses) || 0))),
       lvl: Math.max(0, Math.min(3, Math.floor(Number(e && e.lvl) || 0))),
-      date: Utilities.formatDate(new Date(), 'Europe/Oslo', 'yyyy-MM-dd'),
+      date: idag_(),
     };
-    const list = hentListe_();
-    list.push(entry);
-    list.sort((a, b) => b.pts - a.pts);
-    PropertiesService.getScriptProperties().setProperty('scores', JSON.stringify(list.slice(0, MAKS_SCORES)));
-    return list.slice(0, 20);
+    leggTil_('scores', entry, MAKS_SCORES);
+    leggTil_('dag_' + entry.date, entry, 30);
+    const props = PropertiesService.getScriptProperties();
+    props.getKeys().forEach(k => { if (k.indexOf('dag_') === 0 && k !== 'dag_' + entry.date) props.deleteProperty(k); });
+    return getScores();
   } finally {
     lock.releaseLock();
   }
 }
 
+// Kjør denne i editoren for å tømme highscorelistene
 function nullstillHighscore() {
-  PropertiesService.getScriptProperties().deleteProperty('scores');
+  const props = PropertiesService.getScriptProperties();
+  props.getKeys().forEach(k => { if (k === 'scores' || k.indexOf('dag_') === 0) props.deleteProperty(k); });
 }

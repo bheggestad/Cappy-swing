@@ -195,12 +195,13 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
     <div style="font-size:17px;font-weight:700;margin:2px 0 6px;opacity:.95">Laget av Viljar Hatlevoll Heggestad</div>
     <p>Cappy the Capybara har en tunge som kan strekke seg <b>uendelig langt</b>!<br>
     Løs mattestykker 🧮 for mynter, superkrefter og premier. <b>Tre riktige på rad = premiekiste!</b><br>
-    Treff en boss, og løs 5 stykker for å ta den. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!</p>
+    Treff en boss, og løs 5 stykker for å ta den. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>10 på rad = 👑 KONGEMAKT</b></p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
       <div><b>Nivå:</b><button class="opt" data-level="1">1</button><button class="opt" data-level="2">2</button><button class="opt" data-level="3">3</button> <span id="levelDesc" style="font-size:13px"></span></div>
       <div><b>Regnearter:</b><button class="opt" data-op="mul">× Ganging</button><button class="opt" data-op="div">: Deling</button><button class="opt" data-op="add">+ Pluss</button><button class="opt" data-op="sub">− Minus</button><button class="opt" id="allOps">Alle</button></div>
       <div><b>🖥️ Grafikk:</b><button class="opt" data-gfx="auto">Auto</button><button class="opt" data-gfx="low">Rask (Chromebook)</button><button class="opt" data-gfx="high">Pen</button> <span id="gfxDesc" style="font-size:13px"></span></div>
+      <div><b>😎 Kallenavn:</b> <input id="nick" maxlength="16" autocomplete="off" placeholder="skriv kallenavnet ditt"> <span style="font-size:13px">(brukes på highscorelista)</span></div>
       <div id="statline" style="font-size:14px"></div>
     </div>
     <div class="hsbox" id="hsStart"></div><br>
@@ -225,14 +226,14 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
   </div>
 </div>
 
-<div id="pause" class="overlay hidden"><div class="panel"><h2>Pause</h2><p id="pauseStat"></p><p>Trykk for å fortsette</p></div></div>
+<div id="pause" class="overlay hidden"><div class="panel"><h2>Pause</h2><p id="pauseStat"></p><p>Trykk for å fortsette</p><button id="resume" style="font-size:20px">▶ Fortsett</button> <button id="quitRun" style="font-size:20px">🏁 Avslutt runden og lagre poengene</button></div></div>
 
 <div id="over" class="overlay hidden">
   <div class="panel">
-    <h2>😵 Cappy besvimte!</h2>
-    <p>Alt du hadde kjøpt er borte – men poengene kan komme på highscorelista!</p>
+    <h2 id="overTitle">😵 Cappy besvimte!</h2>
+    <p id="overText">Alt du hadde kjøpt er borte – men poengene kan komme på highscorelista!</p>
     <div id="overStats" class="wallet"></div>
-    <div id="nameRow" style="margin:10px 0">Navn: <input id="hsName" maxlength="16" autocomplete="off"> <button id="hsSave">Lagre highscore 🏆</button></div>
+    <div id="hsMsg" style="margin:8px 0;font-weight:700"></div><div id="nameRow" style="margin:10px 0">Kallenavn: <input id="hsName" maxlength="16" autocomplete="off"> <button id="hsSave">Lagre highscore 🏆</button></div>
     <div class="hsbox" id="hsOver"></div>
     <button id="again" style="font-size:24px;padding:10px 30px">Spill igjen ▶</button>
   </div>
@@ -850,6 +851,12 @@ const PETS = [
   { id: 'skilpadde', name: 'Skilpadda Sture', price: 150, icon: '🐢' },
   { id: 'pinnsvin', name: 'Pinnsvinet Pia', price: 180, icon: '🦔', ride: true },
   { id: 'valp', name: 'Hundevalp', price: 200, icon: '🐶' },
+  { id: 'gris', name: 'Grisen Gry', price: 200, icon: '🐷', ride: true },
+  { id: 'ilder', name: 'Ilderen Ivar', price: 240, icon: '🦡', ride: true },
+  { id: 'hund', name: 'Hunden Bamse', price: 260, icon: '🐕' },
+  { id: 'oter', name: 'Oteren Olle', price: 300, icon: '🦦', ride: true },
+  { id: 'ragdoll', name: 'Ragdoll-katten Rosa', price: 340, icon: '🐈', ride: true },
+  { id: 'skjeggagam', name: 'Skjeggagamen Sigurd', price: 380, icon: '🦎', ride: true },
   { id: 'kattunge', name: 'Kattunge', price: 220, icon: '🐱', ride: true },
   { id: 'bie', name: 'Humla Hilde', price: 250, icon: '🐝', fly: true },
   { id: 'rev', name: 'Reven Rikke', price: 280, icon: '🦊' },
@@ -1069,7 +1076,7 @@ function capeTex(c) {
   }, false);
 }
 function applyCape(id) {
-  const c = CAPES.find(k => k.id === id);
+  const c = typeof id === 'object' ? id : CAPES.find(k => k.id === id);
   capeGroup.visible = !!c; if (!c) return;
   if (capeMat.map) capeMat.map.dispose();
   capeMat.map = capeTex(c); capeMat.metalness = c.metal ? 0.6 : 0; capeMat.roughness = c.metal ? 0.35 : (c.ermine ? 0.55 : 0.8); capeMat.needsUpdate = true;
@@ -1102,7 +1109,10 @@ const CAPS = {
   sprett: { name: 'Sprettfjær', icon: '🦘', desc: 'Megahopp + dobbelthopp i lufta!', color: 0x7cb342 },
   tornado: { name: 'Tornado', icon: '🌪️', desc: () => `Hold ${KEY('Q')}: tornado suger opp ting – slipp for å slenge dem`, color: 0x90a4ae, q: true },
   ninja: { name: 'Ninja-pannebånd', icon: '🥷', desc: 'Bossene ser deg ikke + fortere', color: 0x222222 },
-};const capDesc = k => typeof CAPS[k].desc === 'function' ? CAPS[k].desc() : CAPS[k].desc;
+  konge: { name: 'KONGEMAKT', icon: '👑', desc: 'Du kan FLY og er UDØDELIG!', color: 0xd32f2f, special: true },
+};
+const capKinds = () => Object.keys(CAPS).filter(k => !CAPS[k].special);
+const KING_CAPE = { id: '_konge', name: 'Kongekappe', color: '#c62828', ermine: true };const capDesc = k => typeof CAPS[k].desc === 'function' ? CAPS[k].desc() : CAPS[k].desc;
 function makeHat(kind) {
   const g = new THREE.Group();
   const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, ...o });
@@ -1127,6 +1137,20 @@ function makeHat(kind) {
     const gold = M(0xffd23f, { metalness: 0.9, roughness: 0.25, emissive: 0x332200 });
     add(new THREE.CylinderGeometry(0.38, 0.38, 0.3, 20, 1, true), gold, 0, 0.15, 0).material.side = THREE.DoubleSide;
     for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; add(new THREE.ConeGeometry(0.08, 0.22, 6), gold, Math.sin(a) * 0.36, 0.4, Math.cos(a) * 0.36); add(new THREE.SphereGeometry(0.05), M(i % 2 ? 0xe53935 : 0x1e88e5), Math.sin(a) * 0.39, 0.15, Math.cos(a) * 0.39); }
+  } else if (kind === 'konge') {
+    const gold = M(0xffd23f, { metalness: 0.9, roughness: 0.2, emissive: 0x443300 });
+    add(new THREE.SphereGeometry(0.5, 16, 8, 0, PI * 2, 0, PI / 2), M(0xb71c1c, { roughness: 0.8 }), 0, 0.12, 0).scale.y = 1.2;
+    add(new THREE.CylinderGeometry(0.6, 0.56, 0.34, 24, 1, true), gold, 0, 0.2, 0).material.side = THREE.DoubleSide;
+    add(new THREE.TorusGeometry(0.57, 0.07, 6, 24), M(0xffffff, { roughness: 0.9 }), 0, 0.03, 0).rotation.x = PI / 2;
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * PI * 2, s = Math.sin(a), c = Math.cos(a);
+      add(new THREE.ConeGeometry(0.11, 0.45, 6), gold, s * 0.56, 0.58, c * 0.56);
+      add(new THREE.SphereGeometry(0.06, 8, 6), M(0xffffff, { roughness: 0.2 }), s * 0.56, 0.83, c * 0.56);
+      add(new THREE.SphereGeometry(0.075, 8, 6), M([0xe53935, 0x1e88e5, 0x43a047][i % 3], { roughness: 0.15, emissive: 0x220000 }), s * 0.6, 0.2, c * 0.6);
+    }
+    add(new THREE.SphereGeometry(0.13, 12, 8), gold, 0, 0.78, 0);
+    add(new THREE.BoxGeometry(0.07, 0.34, 0.07), gold, 0, 1.0, 0); add(new THREE.BoxGeometry(0.24, 0.07, 0.07), gold, 0, 1.04, 0);
+    g.scale.setScalar(1.3);
   } else if (kind === 'sombrero') {
     const straw = M(0xd9b45a, { roughness: 0.9 });
     add(new THREE.CylinderGeometry(1.0, 1.05, 0.05, 28), straw, 0, 0.04, 0);
@@ -1235,7 +1259,29 @@ function makePet(id) {
     case 'dino': p = [part(SPH, 0x43a047, 0, 0.5, 0, 0.22, 0.25, 0.3, -0.3), part(SPH, 0x43a047, 0, 0.82, 0.25, 0.17, 0.15, 0.24), part(BOX, 0xfafafa, 0, 0.74, 0.42, 0.18, 0.03, 0.12), part(SPH, 0x111111, 0.1, 0.9, 0.3, 0.03, 0.03, 0.03), part(SPH, 0x111111, -0.1, 0.9, 0.3, 0.03, 0.03, 0.03), part(CONE, 0x43a047, 0, 0.36, -0.45, 0.12, 0.5, 0.12, -1.9), part(BOX, 0x2e7d32, 0.13, 0.55, 0.22, 0.04, 0.12, 0.04, 0.6), part(BOX, 0x2e7d32, -0.13, 0.55, 0.22, 0.04, 0.12, 0.04, 0.6), part(BOX, 0x2e7d32, 0.12, 0.15, 0, 0.1, 0.3, 0.12), part(BOX, 0x2e7d32, -0.12, 0.15, 0, 0.1, 0.3, 0.12)];
       for (let i = 0; i < 5; i++) p.push(part(CONE, 0xffa000, 0, 0.73 - i * 0.06, 0.05 - i * 0.12, 0.04, 0.1, 0.04)); break;
     case 'drage': p = [part(SPH, 0x7b1fa2, 0, 0.42, 0, 0.22, 0.22, 0.34), part(SPH, 0x7b1fa2, 0, 0.66, 0.3, 0.14, 0.13, 0.17), part(SPH, 0xce93d8, 0, 0.36, 0.08, 0.16, 0.14, 0.22), part(SPH, 0xffeb3b, 0.07, 0.72, 0.42, 0.03, 0.03, 0.02), part(SPH, 0xffeb3b, -0.07, 0.72, 0.42, 0.03, 0.03, 0.02), part(CONE, 0xfff8e1, 0.07, 0.82, 0.24, 0.025, 0.12, 0.025, -0.4), part(CONE, 0xfff8e1, -0.07, 0.82, 0.24, 0.025, 0.12, 0.025, -0.4), part(CONE, 0x7b1fa2, 0, 0.36, -0.5, 0.08, 0.4, 0.08, -1.8), part(CONE, 0xff7043, 0, 0.3, -0.72, 0.06, 0.08, 0.06, -1.8), part(BOX, 0x9c27b0, 0.32, 0.62, -0.02, 0.4, 0.02, 0.26, 0, 0.2, 0.45), part(BOX, 0x9c27b0, -0.32, 0.62, -0.02, 0.4, 0.02, 0.26, 0, -0.2, -0.45)];
-      for (const [x, z] of [[0.12, 0.15], [-0.12, 0.15], [0.12, -0.15], [-0.12, -0.15]]) p.push(part(BOX, 0x6a1b9a, x, 0.12, z, 0.07, 0.24, 0.07)); break;    default: return null;
+      for (const [x, z] of [[0.12, 0.15], [-0.12, 0.15], [0.12, -0.15], [-0.12, -0.15]]) p.push(part(BOX, 0x6a1b9a, x, 0.12, z, 0.07, 0.24, 0.07)); break;
+    case 'gris': { const c = 0xf8a5b8; p = [part(SPH, c, 0, 0.25, 0, 0.21, 0.19, 0.29), part(SPH, c, 0, 0.31, 0.26, 0.15, 0.14, 0.14), part(CYL, 0xf48fb1, 0, 0.28, 0.4, 0.07, 0.05, 0.07, PI / 2), part(SPH, 0x6d3040, 0.025, 0.29, 0.43, 0.015, 0.015, 0.01), part(SPH, 0x6d3040, -0.025, 0.29, 0.43, 0.015, 0.015, 0.01),
+      part(CONE, c, 0.08, 0.45, 0.24, 0.045, 0.09, 0.03, 0.5), part(CONE, c, -0.08, 0.45, 0.24, 0.045, 0.09, 0.03, 0.5), part(SPH, 0x111111, 0.06, 0.35, 0.37, 0.02, 0.02, 0.02), part(SPH, 0x111111, -0.06, 0.35, 0.37, 0.02, 0.02, 0.02), part(ARC, c, 0, 0.3, -0.3, 0.05, 0.05, 0.05, 0, PI / 2, 0)];
+      for (const [x, z] of [[0.1, 0.14], [-0.1, 0.14], [0.1, -0.14], [-0.1, -0.14]]) p.push(part(CYL, c, x, 0.07, z, 0.04, 0.14, 0.04)); break; }
+    case 'ragdoll': p = ragdollParts(0.75); break;
+    case 'hund': { const c = 0xe0b060, d = 0xb8863b; p = [part(BOX, c, 0, 0.45, 0, 0.34, 0.32, 0.7), part(BOX, c, 0, 0.7, 0.42, 0.3, 0.28, 0.3), part(BOX, c, 0, 0.64, 0.62, 0.18, 0.15, 0.2), part(BOX, 0x222222, 0, 0.68, 0.73, 0.08, 0.07, 0.04),
+      part(BOX, d, 0.17, 0.66, 0.4, 0.05, 0.24, 0.14), part(BOX, d, -0.17, 0.66, 0.4, 0.05, 0.24, 0.14), part(SPH, 0x111111, 0.08, 0.78, 0.57, 0.025, 0.025, 0.02), part(SPH, 0x111111, -0.08, 0.78, 0.57, 0.025, 0.025, 0.02),
+      part(BOX, 0xe57373, 0, 0.56, 0.68, 0.06, 0.02, 0.1, 0.4), part(BOX, c, 0, 0.6, -0.42, 0.07, 0.07, 0.35, 0.8), part(BOX, 0xd32f2f, 0, 0.6, 0.3, 0.32, 0.05, 0.05)];
+      for (const [x, z] of [[0.12, 0.24], [-0.12, 0.24], [0.12, -0.24], [-0.12, -0.24]]) p.push(part(BOX, c, x, 0.15, z, 0.09, 0.3, 0.09)); break; }
+    case 'oter': { const c = 0x6d4c41, l = 0xbcaaa4; p = [part(SPH, c, 0, 0.2, 0, 0.15, 0.14, 0.36), part(SPH, l, 0, 0.15, 0.08, 0.11, 0.09, 0.22), part(SPH, c, 0, 0.3, 0.33, 0.13, 0.12, 0.13), part(SPH, l, 0, 0.27, 0.44, 0.08, 0.06, 0.06),
+      part(SPH, 0x111111, 0, 0.29, 0.5, 0.025, 0.02, 0.015), part(SPH, 0x111111, 0.05, 0.34, 0.43, 0.02, 0.02, 0.015), part(SPH, 0x111111, -0.05, 0.34, 0.43, 0.02, 0.02, 0.015), part(SPH, c, 0.09, 0.4, 0.3, 0.03, 0.03, 0.02), part(SPH, c, -0.09, 0.4, 0.3, 0.03, 0.03, 0.02),
+      part(CONE, c, 0, 0.16, -0.48, 0.07, 0.35, 0.05, -1.7), part(SPH, 0x9e9e9e, 0, 0.32, 0.12, 0.06, 0.04, 0.05)];
+      for (const [x, z] of [[0.1, 0.18], [-0.1, 0.18], [0.1, -0.18], [-0.1, -0.18]]) p.push(part(SPH, 0x4e342e, x, 0.06, z, 0.05, 0.06, 0.06)); break; }
+    case 'ilder': { const c = 0xe8d8bc, d = 0x5d4037; p = [part(SPH, c, 0, 0.17, 0, 0.1, 0.1, 0.32), part(SPH, d, 0, 0.17, -0.2, 0.105, 0.1, 0.16), part(SPH, c, 0, 0.22, 0.3, 0.09, 0.08, 0.1), part(SPH, d, 0, 0.23, 0.34, 0.095, 0.035, 0.06),
+      part(SPH, 0x111111, 0.04, 0.24, 0.38, 0.018, 0.018, 0.015), part(SPH, 0x111111, -0.04, 0.24, 0.38, 0.018, 0.018, 0.015), part(SPH, 0xf48fb1, 0, 0.2, 0.4, 0.02, 0.015, 0.015), part(SPH, c, 0.06, 0.3, 0.27, 0.025, 0.025, 0.02), part(SPH, c, -0.06, 0.3, 0.27, 0.025, 0.025, 0.02),
+      part(CONE, d, 0, 0.18, -0.46, 0.045, 0.3, 0.045, -1.6)];
+      for (const [x, z] of [[0.07, 0.18], [-0.07, 0.18], [0.07, -0.18], [-0.07, -0.18]]) p.push(part(CYL, d, x, 0.05, z, 0.03, 0.12, 0.03)); break; }
+    case 'skjeggagam': { const c = 0xd9a45f, d = 0x8d5a2b; p = [part(SPH, c, 0, 0.12, 0, 0.2, 0.08, 0.3), part(SPH, c, 0, 0.17, 0.32, 0.12, 0.08, 0.13), part(SPH, d, 0, 0.1, 0.36, 0.13, 0.05, 0.08),
+      part(SPH, 0x111111, 0.07, 0.2, 0.38, 0.02, 0.02, 0.02), part(SPH, 0x111111, -0.07, 0.2, 0.38, 0.02, 0.02, 0.02), part(CONE, c, 0, 0.1, -0.55, 0.05, 0.5, 0.04, -PI / 2)];
+      for (let i = 0; i < 7; i++) { const a = -0.9 + i * 0.3; p.push(part(CONE, d, Math.sin(a) * 0.13, 0.08, 0.36 + Math.cos(a) * 0.07, 0.02, 0.07, 0.02, 0, 0, PI)); }
+      for (const s of [1, -1]) for (let i = 0; i < 4; i++) p.push(part(CONE, d, s * 0.19, 0.14, 0.15 - i * 0.12, 0.02, 0.07, 0.02, 0, 0, -s * 0.9));
+      for (const [x, z] of [[0.2, 0.17], [-0.2, 0.17], [0.2, -0.17], [-0.2, -0.17]]) p.push(part(BOX, c, x, 0.06, z, 0.14, 0.04, 0.05, 0, 0, x > 0 ? -0.5 : 0.5)); break; }
+    default: return null;
   }
   return mergedMesh(p);
 }
@@ -1282,7 +1328,7 @@ const camDir = new V3();
 const hasPower = k => (P.powers[k] || 0) > 0;
 function activePower() { for (let i = P.pOrder.length - 1; i >= 0; i--) if (CAPS[P.pOrder[i]].q) return P.pOrder[i]; return null; }
 function refreshHat() {
-  const top = P.pOrder[P.pOrder.length - 1];
+  const top = P.powers.konge > 0 ? 'konge' : P.pOrder[P.pOrder.length - 1];
   if (P.hat) { hatAnchor.remove(P.hat); P.hat = null; }
   if (top) { P.hat = makeHat(top); hatAnchor.add(P.hat); }
   if (cosmeticHat) cosmeticHat.visible = !P.hat;
@@ -1302,14 +1348,19 @@ function updatePowers(dt) {
     P.powers[k] -= dt;
     if (P.powers[k] <= 0) { delete P.powers[k]; P.pOrder = P.pOrder.filter(x => x !== k); changed = true; msg(`${CAPS[k].icon} ${CAPS[k].name} er brukt opp${G.settings.math ? ' – løs mattestykker for nye krefter! 🧮' : ''}`, '#ccc'); }
   }
-  if (changed) { refreshHat(); if (P.tornado && activePower() !== 'tornado') releaseTornado(); if (activePower() !== 'sombrero') P.breathing = false; }
+  if (changed) { refreshHat(); if (!P.powers.konge && P.kingCape) { P.kingCape = false; applyCape(G.cape); } if (P.tornado && activePower() !== 'tornado') releaseTornado(); if (activePower() !== 'sombrero') P.breathing = false; }
   if (P.petRent) { P.petRent.t -= dt; if (P.petRent.t <= 0) { P.petRent = null; applyPet(G.pet); msg('🐾 Lånekompisen dro hjem. Løs flere stykker for å få den igjen!', '#ccc'); } }
   if (P.skinRent) { P.skinRent.t -= dt; if (P.skinRent.t <= 0) { P.skinRent = null; applySkin(G.skin); msg('🎨 Prøve-skinnet er borte', '#ccc'); } }
 }
-function clearPowers() { if (P.tornado) releaseTornado(); P.powers = {}; P.pOrder = []; refreshHat(); P.petRent = null; P.skinRent = null; P.beanT = 0; P.breathing = false; P.tornado = false; }
+function startKing() {
+  equipCap('konge', 120); P.kingCape = true; applyCape(KING_CAPE); P.hp = 100;
+  msg('👑 10 PÅ RAD! KONGEMAKT i 2 minutter – du flyr og er udødelig!', '#ffd23f'); sfx('win');
+  burst(P.pos.clone().setY(P.pos.y + 1.5), 0xffd23f, 40, 12);
+}
+function clearPowers() { if (P.tornado) releaseTornado(); P.powers = {}; P.pOrder = []; refreshHat(); if (P.kingCape) { P.kingCape = false; applyCape(G.cape); } P.petRent = null; P.skinRent = null; P.beanT = 0; P.breathing = false; P.tornado = false; }
 let gameOverOn = false;
 function damagePlayer(n, from) {
-  if (P.invuln > 0 || gameOverOn) return;
+  if (P.invuln > 0 || gameOverOn || hasPower('konge')) return;
   P.hp -= n; P.invuln = 0.6; P.lastHurt = 0; sfx('hurt');
   $('hurt').style.opacity = 1; setTimeout(() => $('hurt').style.opacity = 0, 250);
   if (from) { tmpV.copy(P.pos).sub(from).setY(0).normalize(); P.vel.addScaledVector(tmpV, 16); P.vel.y = Math.max(P.vel.y, 9); }
@@ -1325,7 +1376,14 @@ const TYPES = {
   dog: { r: 0.7, hh: 0.45, pts: 40, dmg: 15, name: 'Hund', living: true, lie: 0.25 },
   cat: { r: 0.55, hh: 0.3, pts: 40, dmg: 15, name: 'Katt', living: true, lie: 0.2 },
   pigeon: { r: 0.45, hh: 0.2, pts: 25, dmg: 10, name: 'Due', living: true, lie: 0.1 },
-  stall: { r: 1.8, hh: 1.3, pts: 120, dmg: 50, name: 'Matbod' },
+  stall: { r: 1.8, hh: 1.3, pts: 120, dmg: 50, name: 'Matbod', food: true },
+  isbil: { r: 2.4, hh: 1.5, pts: 200, dmg: 70, name: 'Isbil', food: true },
+  hest: { r: 1.2, hh: 1.1, pts: 150, dmg: 30, name: 'Hest', living: true, lie: 0.45 },
+  gris: { r: 0.7, hh: 0.45, pts: 90, dmg: 15, name: 'Gris', living: true, lie: 0.3 },
+  ragdoll: { r: 0.55, hh: 0.3, pts: 120, dmg: 15, name: 'Ragdoll-katt', living: true, lie: 0.2 },
+  dachs: { r: 1.0, hh: 0.9, pts: 350, dmg: 25, name: 'Dame med dachs', living: true, lie: 0.3 },
+  trex: { r: 2.4, hh: 2.2, pts: 1500, dmg: 90, name: 'DINOSAUR', living: true, lie: 1.0 },
+  bigfoot: { r: 1.0, hh: 1.4, pts: 3000, dmg: 60, name: 'BIGFOOT', living: true, lie: 0.5 },
   crate: { r: 0.9, hh: 0.5, pts: 60, dmg: 35, name: 'Kasse' },
   barrel: { r: 0.6, hh: 0.6, pts: 60, dmg: 35, name: 'Tønne' },
   gnome: { r: 0.45, hh: 0.5, pts: 90, dmg: 20, name: 'Hagenisse' },
@@ -1378,7 +1436,8 @@ function makeHeli() {
   return g;
 }
 const SKIN_TONES = [0xf1c27d, 0xe0ac69, 0xc68642, 0x8d5524, 0xffdbac], HAIR = [0x2b1b0e, 0x111111, 0x8d5524, 0xe6c86e, 0x777777];
-function makePerson() {
+function makePerson() { return mergedMesh(personParts()); }
+function personParts() {
   const shirt = pick([0xe53935, 0x1e88e5, 0x43a047, 0xfdd835, 0x8e24aa, 0xffffff, 0x222222, 0xff7043, 0x00897b]);
   const pants = pick([0x263238, 0x1a237e, 0x4e342e, 0x37474f, 0x0d47a1]);
   const p = [
@@ -1388,6 +1447,69 @@ function makePerson() {
   ];
   if (Math.random() < 0.3) p.push(part(BOX, pick([0x6d4c41, 0x37474f, 0xc62828]), 0, 1.25, -0.27, 0.45, 0.55, 0.22));
   if (Math.random() < 0.2) p.push(part(CYL, pick([0x1565c0, 0xd32f2f, 0x222222]), 0, 2.0, 0, 0.23, 0.1, 0.23));
+  return p;
+}
+// ---- rare and occasional animals
+function makeHorse() {
+  const c = pick([0x7b4a26, 0x3b2314, 0xf0ebe0, 0xa0522d, 0x8a8a8a]), d = c === 0xf0ebe0 ? 0x9e9e9e : 0x1b1209;
+  const p = [
+    part(BOX, c, 0, 1.2, 0, 0.6, 0.62, 1.55), part(BOX, c, 0, 1.68, 0.75, 0.32, 0.75, 0.38, -0.55),
+    part(BOX, c, 0, 2.02, 1.08, 0.28, 0.3, 0.62, 0.35), part(BOX, d, 0, 1.86, 0.58, 0.1, 0.7, 0.3, -0.55),
+    part(BOX, d, 0, 1.15, -0.9, 0.12, 0.75, 0.14, 0.35), part(BOX, c, 0.09, 2.24, 0.88, 0.06, 0.16, 0.06), part(BOX, c, -0.09, 2.24, 0.88, 0.06, 0.16, 0.06),
+    part(SPH, 0x111111, 0.15, 2.08, 1.08, 0.04, 0.04, 0.04), part(SPH, 0x111111, -0.15, 2.08, 1.08, 0.04, 0.04, 0.04),
+  ];
+  for (const [x, z] of [[0.2, 0.6], [-0.2, 0.6], [0.2, -0.6], [-0.2, -0.6]]) p.push(part(BOX, c, x, 0.5, z, 0.15, 0.95, 0.15), part(BOX, 0x222222, x, 0.06, z, 0.17, 0.12, 0.17));
+  return mergedMesh(p);
+}
+function makePig() {
+  const c = 0xf8a5b8;
+  const p = [part(SPH, c, 0, 0.45, 0, 0.36, 0.32, 0.52), part(SPH, c, 0, 0.55, 0.48, 0.25, 0.24, 0.24), part(CYL, 0xf48fb1, 0, 0.5, 0.72, 0.11, 0.08, 0.11, PI / 2),
+    part(SPH, 0x6d3040, 0.04, 0.5, 0.77, 0.025, 0.025, 0.02), part(SPH, 0x6d3040, -0.04, 0.5, 0.77, 0.025, 0.025, 0.02),
+    part(CONE, c, 0.13, 0.78, 0.45, 0.07, 0.14, 0.05, 0.5), part(CONE, c, -0.13, 0.78, 0.45, 0.07, 0.14, 0.05, 0.5),
+    part(SPH, 0x111111, 0.1, 0.62, 0.66, 0.03, 0.03, 0.03), part(SPH, 0x111111, -0.1, 0.62, 0.66, 0.03, 0.03, 0.03), part(SPH, c, 0, 0.55, -0.52, 0.06, 0.06, 0.06)];
+  for (const [x, z] of [[0.18, 0.25], [-0.18, 0.25], [0.18, -0.25], [-0.18, -0.25]]) p.push(part(CYL, c, x, 0.12, z, 0.07, 0.25, 0.07));
+  return mergedMesh(p);
+}
+function ragdollParts(s = 1, y0 = 0) {
+  const cr = 0xf5ecdf, pt = 0x7b5b45, q = (g, c, x, y, z, a, b, cc, rx = 0, ry = 0, rz = 0) => part(g, c, x * s, y0 + y * s, z * s, a * s, b * s, cc * s, rx, ry, rz);
+  const p = [q(SPH, cr, 0, 0.36, 0, 0.2, 0.19, 0.33), q(SPH, 0xffffff, 0, 0.32, 0.12, 0.15, 0.14, 0.2), q(SPH, cr, 0, 0.56, 0.32, 0.17, 0.16, 0.15),
+    q(SPH, pt, 0, 0.55, 0.42, 0.1, 0.09, 0.07), q(CONE, pt, 0.09, 0.72, 0.3, 0.05, 0.12, 0.04), q(CONE, pt, -0.09, 0.72, 0.3, 0.05, 0.12, 0.04),
+    q(SPH, 0x42a5f5, 0.06, 0.59, 0.46, 0.03, 0.03, 0.02), q(SPH, 0x42a5f5, -0.06, 0.59, 0.46, 0.03, 0.03, 0.02), q(SPH, 0xf48fb1, 0, 0.53, 0.49, 0.02, 0.015, 0.015),
+    q(SPH, pt, 0, 0.5, -0.42, 0.08, 0.08, 0.25, -0.7)];
+  for (const [x, z] of [[0.1, 0.18], [-0.1, 0.18], [0.1, -0.18], [-0.1, -0.18]]) p.push(q(CYL, 0xffffff, x, 0.1, z, 0.05, 0.22, 0.05));
+  return p;
+}
+function makeRagdoll() { return mergedMesh(ragdollParts(1.1)); }
+function makeDachsWalker() {
+  const p = personParts(), dc = pick([0x7a3e1a, 0x3b2314, 0xa0522d]);
+  p.push(part(BOX, dc, 0.7, 0.28, 1.0, 0.2, 0.2, 0.75), part(BOX, dc, 0.7, 0.4, 1.42, 0.17, 0.17, 0.24), part(BOX, 0x222222, 0.7, 0.37, 1.56, 0.07, 0.06, 0.06),
+    part(BOX, 0x4e2a10, 0.79, 0.36, 1.4, 0.04, 0.16, 0.1), part(BOX, 0x4e2a10, 0.61, 0.36, 1.4, 0.04, 0.16, 0.1), part(BOX, dc, 0.7, 0.32, 0.58, 0.04, 0.04, 0.2, 0.6),
+    part(BOX, 0xd32f2f, 0.7, 0.4, 1.3, 0.2, 0.05, 0.05));
+  for (const [x, z] of [[0.78, 1.25], [0.62, 1.25], [0.78, 0.75], [0.62, 0.75]]) p.push(part(BOX, dc, x, 0.1, z, 0.06, 0.18, 0.06));
+  for (let i = 0; i <= 6; i++) { const t = i / 6; p.push(part(SPH, 0xd32f2f, 0.45 + 0.25 * t, 0.85 - 0.45 * t - Math.sin(t * PI) * 0.15, 0.05 + 1.25 * t, 0.025, 0.025, 0.025)); }
+  return mergedMesh(p);
+}
+function makeTrex() {
+  const g = 0x4f8a3a, b = 0xa5c98a;
+  const p = [part(SPH, g, 0, 2.3, 0, 0.95, 1.05, 1.45, -0.35), part(SPH, b, 0, 2.1, 0.5, 0.7, 0.8, 0.8, -0.35), part(BOX, g, 0, 3.55, 1.35, 0.8, 0.75, 1.2),
+    part(BOX, g, 0, 3.12, 1.5, 0.7, 0.26, 1.05), part(BOX, 0xb71c1c, 0, 3.27, 1.5, 0.6, 0.05, 0.95),
+    part(SPH, 0xffeb3b, 0.36, 3.75, 1.6, 0.09, 0.09, 0.09), part(SPH, 0xffeb3b, -0.36, 3.75, 1.6, 0.09, 0.09, 0.09), part(SPH, 0x111111, 0.4, 3.75, 1.63, 0.05, 0.05, 0.05), part(SPH, 0x111111, -0.4, 3.75, 1.63, 0.05, 0.05, 0.05),
+    part(CONE, g, 0, 2.2, -2.0, 0.55, 2.6, 0.55, -1.75),
+    part(BOX, g, 0.55, 2.4, 1.0, 0.12, 0.45, 0.12, 0.8), part(BOX, g, -0.55, 2.4, 1.0, 0.12, 0.45, 0.12, 0.8),
+    part(CYL, g, 0.55, 1.0, -0.1, 0.38, 2.0, 0.38), part(CYL, g, -0.55, 1.0, -0.1, 0.38, 2.0, 0.38),
+    part(BOX, g, 0.55, 0.1, 0.25, 0.5, 0.2, 0.9), part(BOX, g, -0.55, 0.1, 0.25, 0.5, 0.2, 0.9)];
+  for (let i = 0; i < 6; i++) p.push(part(CONE, 0xffffff, 0.28 - i * 0.11, 3.18, 1.95, 0.04, 0.12, 0.04, PI), part(CONE, 0xffffff, 0.3, 3.18, 1.0 + i * 0.16, 0.04, 0.12, 0.04, PI), part(CONE, 0xffffff, -0.3, 3.18, 1.0 + i * 0.16, 0.04, 0.12, 0.04, PI));
+  for (let i = 0; i < 6; i++) p.push(part(CONE, 0x2e5d22, 0, 3.15 - i * 0.35, 0.3 - i * 0.45, 0.12, 0.35, 0.12, -0.4));
+  return mergedMesh(p);
+}
+function makeBigfoot() {
+  const f = 0x4a3020, l = 0x8a6a52;
+  const p = [part(BOX, f, 0.27, 0.65, 0, 0.38, 1.3, 0.42), part(BOX, f, -0.27, 0.65, 0, 0.38, 1.3, 0.42), part(BOX, l, 0.27, 0.06, 0.18, 0.34, 0.14, 0.72), part(BOX, l, -0.27, 0.06, 0.18, 0.34, 0.14, 0.72),
+    part(SPH, f, 0, 1.75, 0, 0.66, 0.8, 0.48), part(SPH, f, 0, 2.6, 0.05, 0.34, 0.38, 0.34), part(SPH, l, 0, 2.55, 0.27, 0.22, 0.24, 0.12),
+    part(SPH, 0x111111, 0.08, 2.62, 0.37, 0.035, 0.035, 0.02), part(SPH, 0x111111, -0.08, 2.62, 0.37, 0.035, 0.035, 0.02), part(BOX, 0x2a1a10, 0, 2.71, 0.33, 0.3, 0.06, 0.08),
+    part(CYL, f, 0.72, 1.45, 0.05, 0.15, 1.45, 0.15, 0, 0, 0.18), part(CYL, f, -0.72, 1.45, 0.05, 0.15, 1.45, 0.15, 0, 0, -0.18),
+    part(SPH, l, 0.85, 0.72, 0.05, 0.14, 0.18, 0.12), part(SPH, l, -0.85, 0.72, 0.05, 0.14, 0.18, 0.12)];
+  for (let i = 0; i < 14; i++) { const a = rr(0, PI * 2), y = rr(1.2, 2.3); p.push(part(CONE, f, Math.sin(a) * 0.6, y, Math.cos(a) * 0.42, 0.08, 0.28, 0.08, Math.cos(a) * 0.9, 0, -Math.sin(a) * 0.9)); }
   return mergedMesh(p);
 }
 function makeDog() {
@@ -1408,15 +1530,36 @@ function makePigeon() {
     part(CONE, 0xffa040, 0, 0.42, 0.3, 0.03, 0.08, 0.03, PI / 2), part(BOX, 0x5f6b7d, 0, 0.24, -0.28, 0.16, 0.03, 0.16, 0.3), part(BOX, 0xff7050, 0.05, 0.05, 0, 0.03, 0.1, 0.03), part(BOX, 0xff7050, -0.05, 0.05, 0, 0.03, 0.1, 0.03)]);
 }
 const STALL_COLS = [0xd32f2f, 0x1e88e5, 0xfdd835, 0x43a047, 0xff7043];
-function makeStall() {
-  const c = pick(STALL_COLS);
-  return mergedMesh([
+const FOOD = {
+  taco: { sign: '🌮 TACO', bg: '#2e7d32', say: ['Nam, taco! 🌮', 'Taco-fredag! 🌮', 'Ekstra salsa! 🌶️'] },
+  polse: { sign: '🌭 PØLSER', bg: '#c62828', say: ['Pølse i lompe! 🌭', 'Med sennep! 🌭', 'Nam nam! 🌭'] },
+  is: { sign: '🍦 IS', bg: '#ec407a', say: ['Mmm, is! 🍦', 'Sjokoladeis! 🍫🍦', 'Jordbæris! 🍓🍦'] },
+};
+function makeStall(kind = 'polse') {
+  const c = kind === 'taco' ? pick([0x43a047, 0xfdd835, 0xff7043]) : pick([0xd32f2f, 0x1e88e5, 0xfdd835]);
+  const food = kind === 'taco'
+    ? [part(SPH, 0xf2c14e, 0.5, 1.62, 0, 0.3, 0.16, 0.08, PI / 2), part(SPH, 0x7cb342, 0.5, 1.7, 0, 0.24, 0.06, 0.06), part(SPH, 0xf2c14e, -0.4, 1.62, 0.1, 0.3, 0.16, 0.08, PI / 2), part(SPH, 0xe53935, -0.4, 1.7, 0.1, 0.22, 0.06, 0.06)]
+    : [part(CYL, 0xe8b06a, 0.5, 1.58, 0, 0.11, 0.6, 0.11, 0, 0, PI / 2), part(CYL, 0xa0412d, 0.5, 1.65, 0, 0.06, 0.7, 0.06, 0, 0, PI / 2), part(CYL, 0xe8b06a, -0.4, 1.58, 0.1, 0.11, 0.6, 0.11, 0, 0, PI / 2), part(CYL, 0xa0412d, -0.4, 1.65, 0.1, 0.06, 0.7, 0.06, 0, 0, PI / 2), part(CYL, 0xffeb3b, -0.4, 1.7, 0.1, 0.02, 0.5, 0.02, 0, 0, PI / 2)];
+  const m = mergedMesh([
     part(BOX, 0xc0c4c8, 0, 0.95, 0, 2.2, 1.0, 1.2), part(BOX, c, 0, 0.95, 0.61, 2.0, 0.6, 0.02), part(BOX, 0xdddddd, 0, 1.47, 0, 2.3, 0.06, 1.3),
     part(CYL, 0x111111, 0.8, 0.3, 0.6, 0.3, 0.12, 0.3, 0, 0, PI / 2), part(CYL, 0x111111, -0.8, 0.3, 0.6, 0.3, 0.12, 0.3, 0, 0, PI / 2),
     part(CYL, 0x888888, 0, 2.0, 0, 0.04, 1.6, 0.04), part(CONE, c, 0, 2.9, 0, 1.6, 0.6, 1.6), part(CONE, 0xffffff, 0, 2.95, 0, 0.5, 0.55, 0.5),
-    part(BOX, 0x8b4513, 0.5, 1.6, 0, 0.5, 0.2, 0.3), part(BOX, 0xffd180, -0.5, 1.6, 0, 0.5, 0.2, 0.3),
+    ...food,
   ]);
+  addFoodSign(m, kind, 3.9); return m;
 }
+function makeIceTruck() {
+  const p = [
+    part(BOX, 0xfafafa, 0, 1.45, -0.4, 2.1, 2.1, 3.4), part(BOX, 0xfafafa, 0, 1.1, 1.9, 2.0, 1.4, 1.3), part(BOX, 0x22313f, 0, 1.5, 2.56, 1.8, 0.6, 0.04),
+    part(BOX, 0xf48fb1, 0, 0.75, -0.4, 2.12, 0.3, 3.42), part(BOX, 0x81d4fa, 0, 2.35, -0.4, 2.12, 0.15, 3.42),
+    part(BOX, 0x3e2723, 1.06, 1.6, -0.4, 0.04, 0.8, 1.8), part(BOX, 0xf48fb1, 1.3, 1.18, -0.4, 0.5, 0.06, 1.9),
+    part(BOX, 0xffffdd, 0.65, 0.95, 2.56, 0.35, 0.18, 0.04), part(BOX, 0xffffdd, -0.65, 0.95, 2.56, 0.35, 0.18, 0.04),
+    part(CONE, 0xd9a05b, 0, 2.95, -0.4, 0.38, 0.9, 0.38, PI), part(SPH, 0xf8bbd0, 0, 3.5, -0.4, 0.42, 0.38, 0.42), part(SPH, 0x6d4c41, 0, 3.85, -0.4, 0.32, 0.28, 0.32), part(SPH, 0xd32f2f, 0, 4.15, -0.4, 0.1, 0.1, 0.1),
+  ];
+  for (const [x, z] of [[1, 1.7], [-1, 1.7], [1, -1.4], [-1, -1.4]]) p.push(part(CYL, 0x111111, x, 0.42, z, 0.42, 0.28, 0.42, 0, 0, PI / 2));
+  const m = mergedMesh(p); addFoodSign(m, 'is', 5.0); return m;
+}
+function addFoodSign(m, kind, y) { const s = textSprite(FOOD[kind].sign, FOOD[kind].bg, '#fff'); s.scale.set(3.6, 0.9, 1); s.position.y = y; m.add(s); }
 function makeRoofItem(type) {
   if (type === 'crate') return mergedMesh([part(BOX, 0xb08a5a, 0, 0.5, 0, 1, 1, 1), part(BOX, 0x7a5a36, 0, 0.5, 0.505, 1.2, 0.12, 0.02, 0, 0, 0.785), part(BOX, 0x7a5a36, 0, 0.5, -0.505, 1.2, 0.12, 0.02, 0, 0, -0.785), part(BOX, 0x7a5a36, 0, 1.0, 0, 1.02, 0.04, 1.02)]);
   if (type === 'barrel') { const c = pick([0x1565c0, 0xc62828, 0x2e7d32]); return mergedMesh([part(CYL, c, 0, 0.6, 0, 0.45, 1.2, 0.45), part(CYL, 0x333333, 0, 0.25, 0, 0.47, 0.06, 0.47), part(CYL, 0x333333, 0, 0.95, 0, 0.47, 0.06, 0.47)]); }
@@ -1490,9 +1633,37 @@ for (let i = 0; i < 26; i++) {
   const bx = SRI(-N, N), bz = SRI(-N, N); if (bx === 0 && bz === 0) continue;
   const side = SRI(0, 3), u = SR(-20, 20), cx = bx * CELL, cz = bz * CELL;
   const [x, z, ry] = side === 0 ? [cx + u, cz - 28, PI] : side === 1 ? [cx + 28, cz + u, PI / 2] : side === 2 ? [cx + u, cz + 28, 0] : [cx - 28, cz + u, -PI / 2];
-  addEntity('stall', makeStall(), makeStaticSpawner(x, 0.3, z, ry));
+  addFoodStand(['taco', 'polse', 'is'][i % 3], x, z, ry);
 }
-for (const [x, z, ry] of [[-14, -8, 0], [14, -8, 0], [-8, 26, PI]]) addEntity('stall', makeStall(), makeStaticSpawner(x, 0.3, z, ry));
+function addFoodStand(kind, x, z, ry) {
+  const e = kind === 'is' ? addEntity('isbil', makeIceTruck(), makeStaticSpawner(x, 0.3, z, ry + PI / 2)) : addEntity('stall', makeStall(kind), makeStaticSpawner(x, 0.3, z, ry));
+  e.food = kind; return e;
+}
+for (const [k, x, z, ry] of [['taco', -14, -8, 0], ['polse', 14, -8, 0], ['is', -8, 26, PI]]) addFoodStand(k, x, z, ry);
+// rare animals: hidden far away, pop up near the player now and then
+const RARE = {
+  hest: { n: 3, make: makeHorse, wait: [30, 110], life: [80, 150], near: 2 },
+  gris: { n: 4, make: makePig, wait: [25, 90], life: [80, 150], near: 2 },
+  ragdoll: { n: 3, make: makeRagdoll, wait: [25, 90], life: [80, 150], near: 2 },
+  dachs: { n: 2, make: makeDachsWalker, wait: [120, 300], life: [70, 120], near: 1 },
+  trex: { n: 1, make: makeTrex, wait: [240, 540], life: [70, 110], near: 1, msg: '🦖 EN DINOSAUR er løs i byen! Se på kartet! (oransje prikk)', col: '#ff9800' },
+  bigfoot: { n: 1, make: makeBigfoot, wait: [540, 1100], life: [50, 80], near: 1, msg: '🦶 BIGFOOT er observert i nærheten!! Fang den med tunga! (oransje prikk)', col: '#ff9800' },
+};
+function hideRare(e) {
+  const R = RARE[e.type];
+  e.ai = { kind: 'rare', wait: e.firstDone ? rr(R.wait[0], R.wait[1]) : rr(R.wait[0] * 0.15, R.wait[1] * 0.6) }; e.firstDone = true;
+  e.mesh.position.set(0, -5000, 0); e.mesh.visible = false;
+}
+function showRare(e) {
+  const R = RARE[e.type];
+  const pbx = clamp(Math.round(P.pos.x / CELL), -N, N), pbz = clamp(Math.round(P.pos.z / CELL), -N, N);
+  const bx = clamp(pbx + ri(-R.near, R.near), -N, N), bz = clamp(pbz + ri(-R.near, R.near), -N, N);
+  const slow = e.type === 'trex' || e.type === 'bigfoot' || e.type === 'dachs';
+  e.ai = { kind: 'walk', cx: bx * CELL, cz: bz * CELL, R: rr(26, 27.5), t: rr(0, 220), spd: (Math.random() < 0.5 ? -1 : 1) * (slow ? rr(1.3, 2.2) : rr(2, 3.5)), ph: rr(0, 6), life: rr(R.life[0], R.life[1]) };
+  placeWalker(e); e.mesh.visible = true;
+  if (R.msg && running) { msg(R.msg, '#ffb74d'); sfx('boss'); }
+}
+for (const k in RARE) for (let i = 0; i < RARE[k].n; i++) addEntity(k, RARE[k].make(), hideRare);
 {
   const spots = roofSpots.filter(r => r.w > 6);
   const kinds = ['crate', 'crate', 'barrel', 'barrel', 'gnome', 'ac'];
@@ -1525,8 +1696,11 @@ function aiUpdate(e, dt) {
     a.speed += (target - a.speed) * Math.min(1, dt * 3);
     p.x += fx * a.speed * dt; p.z += fz * a.speed * dt;
     if (p.x > LIM) p.x = -LIM; if (p.x < -LIM) p.x = LIM; if (p.z > LIM) p.z = -LIM; if (p.z < -LIM) p.z = LIM;
+  } else if (a.kind === 'rare') {
+    a.wait -= dt; if (a.wait <= 0) showRare(e);
   } else if (a.kind === 'walk') {
     const d2 = (P.pos.x - p.x) ** 2 + (P.pos.z - p.z) ** 2;
+    if (a.life !== undefined && (a.life -= dt) <= 0 && d2 > 900) { hideRare(e); return; }
     const panic = d2 < 49 && Math.abs(P.pos.y - p.y) < 4 ? 3 : 1;
     a.t += a.spd * panic * dt; placeWalker(e);
     a.ph += dt * Math.abs(a.spd) * 4 * panic;
@@ -1567,7 +1741,7 @@ function restUpdate(e, dt) {
   e.restT += dt;
   if (T.living && e.lie && e.restT > 2.5) { e.mesh.position.y -= e.lie; e.lie = 0; e.mesh.rotation.z = 0; }
   if (T.living && !e.onRoof && e.restT > 4) { e.state = 'ai'; if (e.type === 'pigeon') recycle(e); else resumeWalker(e); return; }
-  const limit = e.onRoof ? 120 : (e.type === 'stall' ? 25 : 18);
+  const limit = e.onRoof ? 120 : (T.food ? 25 : 18);
   if (e.restT > limit) recycle(e);
 }
 function launchEntity(o, vel) {
@@ -1732,7 +1906,7 @@ function killBoss(B) {
   G.bossesDown++; G.run.bosses++; B.hits = 0;
   addPoints(2000 + 500 * (B.level - 1), B.center.clone().setY(B.center.y + 4), 'BOSS BESEIRET!', true);
   sfx('win'); burst(B.center, 0xffd23f, 60, 25, 2); shockwave(B.center.clone(), 0xffd23f);
-  spawnPickup(pick(Object.keys(CAPS)), new V3(B.home.x + 8, B.top + 1.5, B.home.z), false);
+  spawnPickup(pick(capKinds()), new V3(B.home.x + 8, B.top + 1.5, B.home.z), false);
   if (G.settings.math) {
     const coins = 30 + 15 * B.level; G.coins += coins;
     msg(`🏆 ${B.name} er beseiret! +${coins} 🪙 og en premiekiste!`, '#7dff9b');
@@ -1842,7 +2016,7 @@ function spawnPickup(kind, pos, respawn = true) {
 }
 {
   spawnPickup('propell', new V3(24, 0.3, -24));
-  const kinds = Object.keys(CAPS);
+  const kinds = capKinds();
   for (let i = 0; i < 12; i++) { const x = (SRI(-N - 1, N) + 0.5) * CELL, z = (SRI(-N - 1, N) + 0.5) * CELL; spawnPickup(kinds[i % kinds.length], new V3(x, 0.5, z)); }
   const tall = roofSpots.filter(r => r.top > 40 && r.w > 8);
   for (let i = 0; i < 8; i++) { const r = tall[SRI(0, tall.length - 1)]; spawnPickup(kinds[(i + 1) % kinds.length], new V3(r.x, r.top + 0.5, r.z)); }
@@ -1962,15 +2136,15 @@ function genQ() {
   let q;
   for (let tries = 0; tries < 10; tries++) {
     const op = pick(ops.length ? ops : ['mul']);
-    if (op === 'mul') { let a = factorTable(lv), b = factorAny(); if (Math.random() < 0.5) [a, b] = [b, a]; q = { text: `${a} × ${b}`, ans: a * b }; }
-    else if (op === 'div') { const a = factorTable(lv), b = factorAny(); q = { text: `${a * b} : ${a}`, ans: b }; }
+    if (op === 'mul') { let a = factorTable(lv), b = factorAny(); if (Math.random() < 0.5) [a, b] = [b, a]; q = { op, text: `${a} × ${b}`, ans: a * b }; }
+    else if (op === 'div') { const a = factorTable(lv), b = factorAny(); q = { op, text: `${a * b} : ${a}`, ans: b }; }
     else if (op === 'add') {
       const [a, b] = lv === 1 ? [ri(1, 10), ri(1, 10)] : lv === 2 ? [ri(10, 60), ri(5, 39)] : [ri(100, 600), ri(50, 399)];
-      q = { text: `${a} + ${b}`, ans: a + b };
+      q = { op, text: `${a} + ${b}`, ans: a + b };
     } else {
       const a = lv === 1 ? ri(5, 20) : lv === 2 ? ri(20, 100) : ri(200, 1000);
       const b = lv === 1 ? ri(1, a - 1) : lv === 2 ? ri(5, a - 5) : ri(50, a - 20);
-      q = { text: `${a} − ${b}`, ans: a - b };
+      q = { op, text: `${a} − ${b}`, ans: a - b };
     }
     if (q.text !== lastQ) break;
   }
@@ -1978,6 +2152,9 @@ function genQ() {
 }
 let MQ = null;
 const coinBase = () => ({ 1: 4, 2: 5, 3: 6 })[G.settings.level] || 4;
+// points: × and : are worth more than + and −, higher level more, and a long streak multiplies (up to x2.5)
+const OP_PTS = { add: 60, sub: 80, mul: 150, div: 180 }, LVL_MUL = { 1: 1, 2: 1.6, 3: 2.4 };
+const mathPoints = (op, streak) => Math.round((OP_PTS[op] || 100) * (LVL_MUL[G.settings.level] || 1) * (1 + 0.15 * Math.min(Math.max(streak - 1, 0), 10)) / 10) * 10;
 function askMath(title, opts) {
   if (!G.settings.math) { opts.onCorrect && opts.onCorrect(); return; }
   MQ = { ...opts, q: genQ(), input: '', done: false, prizeOpen: false };
@@ -2006,12 +2183,15 @@ function submitMath() {
   MQ.done = true;
   if (ok) {
     G.stats.right++; G.run.right++; mathStreak.n++;
-    const coins = MQ.coins ? MQ.coins + Math.min(mathStreak.n - 1, 5) : 0;
-    G.coins += coins; addPoints(100, null, '');
-    const toPrize = 3 - mathStreak.n % 3;
+    const hard = MQ.q.op === 'mul' || MQ.q.op === 'div';
+    const coins = MQ.coins ? MQ.coins + Math.min(mathStreak.n - 1, 5) + (hard ? 2 : 0) : 0;
+    const pts = mathPoints(MQ.q.op, mathStreak.n) * (hasPower('krone') ? 2 : 1);
+    G.coins += coins; addPoints(pts / (hasPower('krone') ? 2 : 1), null, '');
+    const toPrize = 3 - mathStreak.n % 3, king = mathStreak.n % 10 === 0;
     $('mFb').style.color = '#b9ffcb';
-    $('mFb').textContent = `✅ Riktig!${coins ? ` +${coins} 🪙` : ''} +100 ⭐${mathStreak.n >= 2 ? `  🔥 ${mathStreak.n} på rad!` : ''}${MQ.reward ? ' ' + MQ.reward : ''}${toPrize < 3 ? `  (🎁 om ${toPrize})` : ''}`;
+    $('mFb').textContent = `✅ Riktig!${coins ? ` +${coins} 🪙` : ''} +${pts} ⭐${mathStreak.n >= 2 ? `  🔥 ${mathStreak.n} på rad!` : ''}${MQ.reward ? ' ' + MQ.reward : ''}${king ? '  👑 KONGEMAKT!' : toPrize < 3 ? `  (🎁 om ${toPrize})` : ''}`;
     sfx('cash'); MQ.onCorrect && MQ.onCorrect();
+    if (king) startKing();
     if (MQ && (mathStreak.n % 3 === 0 || MQ.prize)) showPrizes();
   } else {
     G.stats.wrong++; mathStreak.n = 0;
@@ -2030,7 +2210,7 @@ function showContinue() {
 }
 // ---- prize chest: every 3 right answers in a row (and after a boss)
 function prizeOptions() {
-  const powers = Object.keys(CAPS).filter(k => k !== 'propell');
+  const powers = capKinds().filter(k => k !== 'propell');
   const pw = Math.random() < 0.45 ? { label: '🚁 Fly i 2 minutter', give: () => equipCap('propell', 120) }
     : (k => ({ label: `${CAPS[k].icon} ${CAPS[k].name} i 2 min – ${capDesc(k)}`, give: () => equipCap(k, 120) }))(pick(powers));
   const petC = PETS.filter(p => p.id !== G.pet && !(P.petRent && P.petRent.id === p.id));
@@ -2087,9 +2267,9 @@ function findInteract() {
   const c = tmpV.copy(P.pos).setY(P.pos.y + 1.2);
   let best = null, bd = 1e9;
   if (P.hp < 100) for (const e of entities) {
-    if (e.type !== 'stall' || e.state !== 'ai' || (e.foodCD || 0) > time) continue;
-    const d = Math.hypot(P.pos.x - e.mesh.position.x, P.pos.z - e.mesh.position.z);
-    if (d < 4 && Math.abs(P.pos.y - e.mesh.position.y) < 3 && d < bd) { bd = d; best = { kind: 'food', e, label: '🌭 Spis', hint: `🌭 Matbod! Trykk ${KEY('R')} for å spise (+40 ❤️)` }; }
+    if (!e.food || e.state !== 'ai' || (e.foodCD || 0) > time) continue;
+    const d = Math.hypot(P.pos.x - e.mesh.position.x, P.pos.z - e.mesh.position.z), ic = FOOD[e.food].sign.split(' ')[0];
+    if (d < (e.type === 'isbil' ? 5 : 4) && Math.abs(P.pos.y - e.mesh.position.y) < 3 && d < bd) { bd = d; best = { kind: 'food', e, label: ic + ' Spis', hint: `${ic} ${e.type === 'isbil' ? 'Isbil' : 'Matbod'}! Trykk ${KEY('R')} for å spise (+40 ❤️)` }; }
   }
   if (!G.settings.math) return best;
   for (const b of mathBubbles) { if (!b.active || b.cd > 0) continue; const d = c.distanceTo(b.s.position); if (d < 3.2 && d < bd) { bd = d; best = { kind: 'math', b, label: '🧮 Løs', hint: `🧮 ${b.gold ? 'Gyllent mattestykke (x3 mynter)!' : 'Mattestykke!'} Trykk ${KEY('R')} for å løse` }; } }
@@ -2102,7 +2282,7 @@ function doInteract() {
   if (it.kind === 'shop') { openShop(); return; }
   if (it.kind === 'food') {
     it.e.foodCD = time + 30; P.hp = Math.min(100, P.hp + 40); sfx('pick');
-    popup(pick(['Nam nam! 🌭', 'Mmm, taco! 🌮', 'Pizza! 🍕', 'Nam! 🥨']) + ' +40 ❤️', P.pos.clone().setY(P.pos.y + 3), '#ff8080', 26);
+    popup(pick(FOOD[it.e.food].say) + ' +40 ❤️', P.pos.clone().setY(P.pos.y + 3), '#ff8080', 26);
     interact = null; return;
   }
   if (it.kind === 'math') {
@@ -2586,7 +2766,7 @@ function requestLock() {
   try { const r = renderer.domElement.requestPointerLock(); if (r && r.catch) r.catch(() => lockFailed()); } catch (e) { lockFailed(); return; }
   setTimeout(() => { if (!locked && running && !shopOpen && !mathOpen && !paused && !gameOverOn && $('pause').classList.contains('hidden')) lockFailed(); }, 700);
 }
-function showPause() { $('pauseStat').textContent = statText(); $('pause').classList.remove('hidden'); }
+function showPause() { $('pauseStat').textContent = `Denne runden: ⭐ ${G.run.pts} poeng · 🧮 ${G.run.right} riktige` + (statText() ? ' · ' + statText() : ''); $('pause').classList.remove('hidden'); }
 function pauseGame() {
   endSwing(false); for (const k in K) K[k] = false; powerUp();
   if (locked) { document.exitPointerLock(); return; }
@@ -2697,16 +2877,21 @@ renderSettings();
 
 // ---------------------------------------------------------------- highscore (local + whole class via Google Apps Script)
 const GS = (window.google && google.script && google.script.run) ? google.script.run : null;
-let globalHS = null, lastRun = null;
+let globalHS = null, lastRun = null, lastEntry = null, overKind = 'dead';
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const cleanName = s => String(s || '').replace(/[<>]/g, '').trim().slice(0, 16);
+function nick() { try { return cleanName(localStorage.getItem('cappyName')); } catch (e) { return ''; } }
+function setNick(n) { n = cleanName(n); try { localStorage.setItem('cappyName', n); } catch (e) { } $('nick').value = n; }
 function localHS() { try { return JSON.parse(localStorage.getItem('cappyHigh') || '[]'); } catch (e) { return []; } }
-function hsTable(title, list) {
+function hsTable(title, list, max) {
   const box = document.createElement('div');
   const h = document.createElement('h3'); h.textContent = title; box.appendChild(h);
   if (!list) { const p = document.createElement('div'); p.textContent = 'Laster...'; box.appendChild(p); return box; }
   if (!list.length) { const p = document.createElement('div'); p.textContent = 'Ingen ennå – bli den første!'; box.appendChild(p); return box; }
   const t = document.createElement('table');
-  list.slice(0, 10).forEach((e, i) => {
+  list.slice(0, max).forEach((e, i) => {
     const tr = document.createElement('tr');
+    if (lastEntry && e.id === lastEntry.id) { tr.style.color = '#ffe14d'; tr.style.fontWeight = '800'; }
     for (const v of [['🥇', '🥈', '🥉'][i] || (i + 1) + '.', e.name, `⭐ ${e.pts}`, `🧮 ${e.right}`, e.lvl ? `nivå ${e.lvl}` : 'fri lek']) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
     t.appendChild(tr);
   });
@@ -2714,48 +2899,84 @@ function hsTable(title, list) {
 }
 function renderHS(el) {
   el.innerHTML = '';
-  if (GS) el.appendChild(hsTable('🏆 Highscore – alle', globalHS));
-  el.appendChild(hsTable(GS ? '💻 På denne maskinen' : '🏆 Highscore', localHS()));
+  const g = globalHS, loc = localHS(), td = todayStr();
+  el.appendChild(hsTable('📅 Dagens topp 3', GS ? g && g.today : loc.filter(e => e.date === td), 3));
+  el.appendChild(hsTable(GS ? '🏆 Highscore – hele klassen' : '🏆 Highscore', GS ? g && g.all : loc, 10));
 }
-function loadGlobalHS(cb) { if (!GS) return; try { GS.withSuccessHandler(l => { globalHS = l || []; cb && cb(); }).withFailureHandler(() => { }).getScores(); } catch (e) { } }
-function saveHS(name) {
-  const r = lastRun || G.run;
-  const e = { name, pts: r.pts, right: r.right, bosses: r.bosses, lvl: G.settings.math ? G.settings.level : 0, date: new Date().toISOString().slice(0, 10) };
+const normHS = l => Array.isArray(l) ? { all: l, today: l.filter(e => e.date === todayStr()) } : (l || { all: [], today: [] });
+function loadGlobalHS(cb) { if (!GS) return; try { GS.withSuccessHandler(l => { globalHS = normHS(l); cb && cb(); }).withFailureHandler(() => { }).getScores(); } catch (e) { } }
+function submitGlobal(e) {
+  if (!GS) return;
+  try {
+    GS.withSuccessHandler(l => {
+      globalHS = normHS(l);
+      if (G.pendingHS && G.pendingHS.id === e.id) { delete G.pendingHS; save(); }
+      renderHS($('hsOver')); renderHS($('hsStart'));
+    }).withFailureHandler(() => { }).submitScore(e);
+  } catch (err) { }
+}
+// a finished run goes on the list: locally right away, and to the class list when running in Apps Script
+function recordRun(r, name) {
+  if (!r || r.pts <= 0) return null;
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: cleanName(name) || 'Cappy', pts: Math.round(r.pts), right: r.right, bosses: r.bosses, lvl: G.settings.math ? G.settings.level : 0, date: todayStr() };
   const l = localHS(); l.push(e); l.sort((a, b) => b.pts - a.pts);
-  try { localStorage.setItem('cappyHigh', JSON.stringify(l.slice(0, 10))); localStorage.setItem('cappyName', name); } catch (err) { }
-  if (GS) try { GS.withSuccessHandler(list => { globalHS = list; renderHS($('hsOver')); renderHS($('hsStart')); }).withFailureHandler(() => { }).submitScore(e); } catch (err) { }
-  renderHS($('hsOver')); renderHS($('hsStart'));
+  try { localStorage.setItem('cappyHigh', JSON.stringify(l.filter((x, i) => i < 30 || x.date === e.date).slice(0, 200))); } catch (err) { }
+  if (GS) { G.pendingHS = e; save(); submitGlobal(e); }
+  return e;
 }
 function resetInventory() {
-  Object.assign(G, { points: 0, coins: 0, owned: ['klassisk'], skin: 'klassisk', cape: '', hat: '', pet: '', run: { pts: 0, right: 0, bosses: 0 } });
+  Object.assign(G, { points: 0, coins: 0, owned: ['klassisk'], skin: 'klassisk', cape: '', hat: '', pet: '' });
   applySkin('klassisk'); applyCape(''); applyHat(''); applyPet('');
 }
-function gameOver() {
+// kind = 'dead' (Cappy fainted: lose everything) or 'quit' (ended the run from the pause menu: keep your stuff)
+function endRun(kind) {
   if (gameOverOn) return;
-  gameOverOn = true; lastRun = { ...G.run };
+  gameOverOn = true; overKind = kind; lastRun = { ...G.run }; G.run = { pts: 0, right: 0, bosses: 0 }; lastEntry = null;
   endSwing(false);
-  if (P.held) { recycle(P.held); P.held = null; }
-  if (P.pulling) { recycle(P.pulling); P.pulling = null; }
-  if (P.lasso && P.lasso.e) recycle(P.lasso.e); P.lasso = null;
-  clearPowers(); for (const k in K) K[k] = false; resetTouch(); mathStreak.n = 0;
-  resetInventory(); save();
+  if (kind === 'dead') {
+    if (P.held) { recycle(P.held); P.held = null; }
+    if (P.pulling) { recycle(P.pulling); P.pulling = null; }
+    if (P.lasso && P.lasso.e) recycle(P.lasso.e); P.lasso = null;
+    clearPowers(); resetInventory();
+  }
+  for (const k in K) K[k] = false; resetTouch(); mathStreak.n = 0;
+  save();
   if (document.pointerLockElement) document.exitPointerLock();
+  paused = false; $('pause').classList.add('hidden');
+  $('overTitle').textContent = kind === 'dead' ? '😵 Cappy besvimte!' : '🏁 Runden er ferdig!';
+  $('overText').textContent = kind === 'dead' ? 'Alt du hadde kjøpt er borte – men poengene kommer på highscorelista!' : 'Bra spilt! Du beholder tingene dine. Neste runde starter på 0 poeng.';
   $('overStats').textContent = `⭐ ${lastRun.pts} poeng · 🧮 ${lastRun.right} riktige · 👹 ${lastRun.bosses} bosser`;
-  $('hsName').value = localStorage.getItem('cappyName') || '';
-  $('nameRow').classList.toggle('hidden', lastRun.pts <= 0);
-  $('hsSave').disabled = false; $('hsSave').textContent = 'Lagre highscore 🏆';
-  renderHS($('hsOver')); loadGlobalHS(() => renderHS($('hsOver')));
-  $('over').classList.remove('hidden'); sfx('boss');
+  const n = nick();
+  $('hsSave').disabled = false; $('hsSave').textContent = 'Lagre highscore 🏆'; $('hsName').value = '';
+  if (lastRun.pts <= 0) { $('hsMsg').textContent = 'Ingen poeng denne runden – løs mattestykker for å komme på lista!'; $('nameRow').classList.add('hidden'); }
+  else if (n) { lastEntry = recordRun(lastRun, n); $('hsMsg').textContent = `🏆 Lagret på highscorelista som «${n}»!`; $('nameRow').classList.add('hidden'); }
+  else { $('hsMsg').textContent = 'Skriv kallenavnet ditt for å komme på highscorelista:'; $('nameRow').classList.remove('hidden'); }
+  renderHS($('hsOver')); renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsOver')));
+  $('over').classList.remove('hidden'); sfx(kind === 'dead' ? 'boss' : 'win');
 }
+function gameOver() { endRun('dead'); }
 $('hsSave').addEventListener('click', () => {
-  const name = ($('hsName').value || '').replace(/[<>]/g, '').trim().slice(0, 16) || 'Cappy';
-  saveHS(name); $('hsSave').disabled = true; $('hsSave').textContent = 'Lagret! ✅';
+  if (lastEntry) return;
+  const name = cleanName($('hsName').value) || 'Cappy';
+  setNick(name); lastEntry = recordRun(lastRun, name);
+  $('nameRow').classList.add('hidden'); $('hsMsg').textContent = `🏆 Lagret på highscorelista som «${name}»!`;
+  renderHS($('hsOver')); renderHS($('hsStart'));
 });
 $('again').addEventListener('click', () => {
-  P.hp = 100; P.pos.set(0, 0.3, -14); P.vel.set(0, 0, 0); P.swing = null; P.climbing = false;
+  if (!lastEntry && lastRun && lastRun.pts > 0) lastEntry = recordRun(lastRun, 'Cappy');
+  if (overKind === 'dead') { P.hp = 100; P.pos.set(0, 0.3, -14); P.vel.set(0, 0, 0); P.swing = null; P.climbing = false; }
   gameOverOn = false; $('over').classList.add('hidden'); initAudio(); resumeAfterOverlay();
-  msg('Ny runde! Løs mattestykker for å bygge deg opp igjen 💪', '#7dff9b');
+  msg(overKind === 'dead' ? 'Ny runde! Løs mattestykker for å bygge deg opp igjen 💪' : 'Ny runde – poengene starter på 0. Lykke til! 🍀', '#7dff9b');
 });
+$('quitRun').addEventListener('click', e => { e.stopPropagation(); if (running) endRun('quit'); });
+$('nick').value = nick();
+$('nick').addEventListener('input', () => { try { localStorage.setItem('cappyName', cleanName($('nick').value)); } catch (e) { } });
+// closing the tab/window ends the run, so today's score is not lost
+addEventListener('pagehide', () => {
+  if (!running || gameOverOn || G.run.pts <= 0) return;
+  recordRun({ ...G.run }, nick() || 'Cappy'); G.run = { pts: 0, right: 0, bosses: 0 }; save();
+});
+if (GS && G.pendingHS) submitGlobal(G.pendingHS);
 renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsStart')));
 
 $('play').addEventListener('click', () => {
@@ -2781,7 +3002,7 @@ function closeShop() { shopOpen = false; $('shop').classList.add('hidden'); save
 function equip(slot, id) {
   G[slot] = id;
   if (slot === 'skin') P.skinRent = null; if (slot === 'pet') P.petRent = null;
-  if (slot === 'skin') applySkin(id); else if (slot === 'cape') applyCape(id); else if (slot === 'hat') applyHat(id); else applyPet(id);
+  if (slot === 'skin') applySkin(id); else if (slot === 'cape') { if (!P.kingCape) applyCape(id); } else if (slot === 'hat') applyHat(id); else applyPet(id);
   save();
 }
 function renderShop() {
@@ -2840,7 +3061,7 @@ function collidePlayer() {
   p.x = clamp(p.x, -CITY - 25, CITY + 25); p.z = clamp(p.z, -CITY - 25, CITY + 25);
 }
 function updatePlayer(dt) {
-  const fast = (hasPower('lyn') ? 1.9 : 1) * (hasPower('ninja') ? 1.3 : 1), flying = hasPower('propell');
+  const fast = (hasPower('lyn') ? 1.9 : 1) * (hasPower('ninja') ? 1.3 : 1), flying = hasPower('propell') || hasPower('konge');
   const fwd = tmpV.set(Math.sin(camYaw), 0, Math.cos(camYaw)), right = tmpV2.set(-Math.cos(camYaw), 0, Math.sin(camYaw));
   const inp = new V3();
   if (K.up) inp.add(fwd); if (K.down) inp.sub(fwd); if (K.right) inp.add(right); if (K.left) inp.sub(right);
@@ -3027,7 +3248,10 @@ function drawMinimap() {
   if (G.settings.math) for (const m of mathBubbles) if (m.active) dot(m.pos.x, m.pos.z, 1.5, m.gold ? '#ffd23f' : '#c08bff');
   for (const s of beanStands) dot(s.pos.x, s.pos.z, 2, '#8bc34a');
   for (const k of pickups) if (k.active) dot(k.pos.x, k.pos.z, 2.2, '#' + CAPS[k.kind].color.toString(16).padStart(6, '0'));
-  for (const e of entities) if (e.type === 'heli' && !e.dead) dot(e.mesh.position.x, e.mesh.position.z, 2, '#ffffff');
+  for (const e of entities) {
+    if (e.type === 'heli' && !e.dead) dot(e.mesh.position.x, e.mesh.position.z, 2, '#ffffff');
+    else if (e.mesh.visible && RARE[e.type] && RARE[e.type].col) dot(e.mesh.position.x, e.mesh.position.z, 3, RARE[e.type].col);
+  }
   for (const B of bosses) if (B.alive) dot(B.pos.x, B.pos.z, 4, '#ff2d55');
   mm.restore();
   mm.setTransform(1, 0, 0, 1, 0, 0);
@@ -3096,6 +3320,7 @@ function update(dt) {
     if (P.petRent) { const d = PETS.find(p => p.id === P.petRent.id); fx.push(`${d.icon} ${d.name} ${fmtT(P.petRent.t)}`); }
     if (P.skinRent) fx.push(`🎨 Prøveskin ${fmtT(P.skinRent.t)}`);
     if (G.settings.math && mathStreak.n % 3) fx.push(`🎁 ${3 - mathStreak.n % 3} riktige til premiekiste`);
+    if (G.settings.math && mathStreak.n % 10 >= 4) fx.push(`👑 ${10 - mathStreak.n % 10} på rad til KONGEMAKT`);
     const html = fx.map(t => `<div>${t}</div>`).join('');
     if ($('effects').innerHTML !== html) $('effects').innerHTML = html;
   }
@@ -3107,7 +3332,7 @@ function update(dt) {
   if (IS_TOUCH) {
     const ba = $('bAct'); ba.classList.toggle('hidden', !interact); if (interact) ba.textContent = interact.label;
     $('bPower').classList.toggle('hidden', !pw);
-    $('bDown').classList.toggle('hidden', !hasPower('propell'));
+    $('bDown').classList.toggle('hidden', !hasPower('propell') && !hasPower('konge'));
   }
   if (uf % (IS_TOUCH ? 4 : 2) === 0) drawMinimap();
   saveT += dt; if (saveT > 5) { saveT = 0; save(); }
