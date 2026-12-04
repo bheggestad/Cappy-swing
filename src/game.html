@@ -3283,7 +3283,12 @@ renderSettings();
 const GS = (window.google && google.script && google.script.run) ? google.script.run : null;
 let globalHS = null, lastRun = null, lastEntry = null, overKind = 'dead';
 let room = (() => { try { return localStorage.getItem('cappyRoom') || ''; } catch (e) { return ''; } })();
-const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// "today" always follows Norwegian time (Europe/Oslo), whatever the device clock's time zone is
+const OSLO_FMT = (() => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { return null; } })();
+const todayStr = () => {
+  if (OSLO_FMT) { const p = {}; for (const x of OSLO_FMT.formatToParts(new Date())) p[x.type] = x.value; return `${p.year}-${p.month}-${p.day}`; }
+  const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 const cleanName = s => String(s || '').replace(/[<>]/g, '').trim().slice(0, 16);
 function nick() { try { return cleanName(localStorage.getItem('cappyName')); } catch (e) { return ''; } }
 function setNick(n) { n = cleanName(n); try { localStorage.setItem('cappyName', n); } catch (e) { } $('nick').value = n; }
@@ -3459,6 +3464,14 @@ function updateGhosts(dt) {
 }
 renderRoomBox();
 renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsStart')));
+// at midnight (Norwegian time) "today's top 3" starts over, also if the game is left open
+let hsDay = todayStr();
+setInterval(() => {
+  const d = todayStr(); if (d === hsDay) return; hsDay = d;
+  if (globalHS) globalHS.today = [];
+  renderHS($('hsStart')); renderHS($('hsOver'));
+  loadGlobalHS(() => { renderHS($('hsStart')); renderHS($('hsOver')); });
+}, 30000);
 
 $('play').addEventListener('click', () => {
   initAudio(); running = true; $('start').classList.add('hidden'); requestLock();
