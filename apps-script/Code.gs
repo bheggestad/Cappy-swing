@@ -54,7 +54,8 @@ function include(name) {
 }
 
 // ---------------- highscore ----------------
-// 'scores' = beste noensinne (maks 50), 'dag_ÅÅÅÅ-MM-DD' = dagens liste (gamle dager slettes automatisk)
+// 'scores' = beste noensinne (maks 50), 'dag_ÅÅÅÅ-MM-DD' = dagens liste (gamle dager slettes automatisk).
+// Klasserom har egne lister: 'scores_KODE' og 'dag_KODE_ÅÅÅÅ-MM-DD'.
 function hentListe_(key) {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(key || 'scores') || '[]'); } catch (e) { return []; }
 }
@@ -63,8 +64,17 @@ function idag_() {
   return Utilities.formatDate(new Date(), 'Europe/Oslo', 'yyyy-MM-dd');
 }
 
-function getScores() {
-  return { all: hentListe_('scores').slice(0, 10), today: hentListe_('dag_' + idag_()).slice(0, 3) };
+function romKode_(r) {
+  return String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
+}
+
+function nokler_(rom, dato) {
+  return rom ? { all: 'scores_' + rom, dag: 'dag_' + rom + '_' + dato } : { all: 'scores', dag: 'dag_' + dato };
+}
+
+function getScores(rom) {
+  const k = nokler_(romKode_(rom), idag_());
+  return { all: hentListe_(k.all).slice(0, 10), today: hentListe_(k.dag).slice(0, 3) };
 }
 
 function leggTil_(key, entry, maks) {
@@ -79,27 +89,81 @@ function submitScore(e) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
+    const rom = romKode_(e && e.room);
     const entry = {
       id: String((e && e.id) || '').replace(/[^a-z0-9]/gi, '').slice(0, 20),
       name: String((e && e.name) || 'Cappy').replace(/[<>]/g, '').trim().slice(0, 16) || 'Cappy',
-      pts: Math.max(0, Math.min(10000000, Math.floor(Number(e && e.pts) || 0))),
+      pts: Math.max(0, Math.min(100000000, Math.floor(Number(e && e.pts) || 0))),
       right: Math.max(0, Math.min(100000, Math.floor(Number(e && e.right) || 0))),
       bosses: Math.max(0, Math.min(1000, Math.floor(Number(e && e.bosses) || 0))),
       lvl: Math.max(0, Math.min(3, Math.floor(Number(e && e.lvl) || 0))),
       date: idag_(),
     };
-    leggTil_('scores', entry, MAKS_SCORES);
-    leggTil_('dag_' + entry.date, entry, 30);
+    const k = nokler_(rom, entry.date);
+    leggTil_(k.all, entry, MAKS_SCORES);
+    leggTil_(k.dag, entry, 30);
     const props = PropertiesService.getScriptProperties();
-    props.getKeys().forEach(k => { if (k.indexOf('dag_') === 0 && k !== 'dag_' + entry.date) props.deleteProperty(k); });
-    return getScores();
+    props.getKeys().forEach(key => { if (key.indexOf('dag_') === 0 && key.slice(-10) !== entry.date) props.deleteProperty(key); });
+    return getScores(rom);
   } finally {
     lock.releaseLock();
   }
 }
 
-// Kjør denne i editoren for å tømme highscorelistene
+// Kjør denne i editoren for å tømme ALLE highscorelistene (også klasserommene)
 function nullstillHighscore() {
   const props = PropertiesService.getScriptProperties();
-  props.getKeys().forEach(k => { if (k === 'scores' || k.indexOf('dag_') === 0) props.deleteProperty(k); });
+  props.getKeys().forEach(k => { if (k.indexOf('scores') === 0 || k.indexOf('dag_') === 0) props.deleteProperty(k); });
+}
+
+// ---------------- klasserom ----------------
+// Læreren trykker «Lag nytt klasserom» og får en kode (f.eks. K7PX). Elevene skriver koden og ser hverandre i byen.
+function lagKlasserom() {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    const props = PropertiesService.getScriptProperties(), tegn = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let kode = '';
+    do { kode = ''; for (let i = 0; i < 4; i++) kode += tegn.charAt(Math.floor(Math.random() * tegn.length)); } while (props.getProperty('rom_' + kode));
+    props.setProperty('rom_' + kode, idag_());
+    return kode;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function sjekkKlasserom(kode) {
+  kode = romKode_(kode);
+  return !!kode && !!PropertiesService.getScriptProperties().getProperty('rom_' + kode);
+}
+
+// Hver spiller sender posisjonen sin ca. hvert 3. sekund og får tilbake de andre i klasserommet.
+// Lagres bare i cache (forsvinner av seg selv etter 30 sekunder uten oppdatering).
+function sync(kode, me) {
+  kode = romKode_(kode);
+  if (!kode || !me) return [];
+  const id = String(me.id || '').replace(/[^a-z0-9]/gi, '').slice(0, 12);
+  if (!id) return [];
+  const num = (v, m) => Math.max(-m, Math.min(m, Math.round((Number(v) || 0) * 10) / 10));
+  const data = {
+    id: id, name: String(me.name || 'Cappy').replace(/[<>]/g, '').trim().slice(0, 16) || 'Cappy',
+    x: num(me.x, 2000), y: num(me.y, 2000), z: num(me.z, 2000), yaw: num(me.yaw, 100),
+    skin: String(me.skin || '').replace(/[^a-z]/g, '').slice(0, 16), pts: Math.max(0, Math.floor(Number(me.pts) || 0)), on: me.on ? 1 : 0,
+  };
+  const cache = CacheService.getScriptCache();
+  cache.put('p_' + kode + '_' + id, JSON.stringify(data), 30);
+  let ids = JSON.parse(cache.get('ids_' + kode) || '[]');
+  if (ids.indexOf(id) < 0) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(3000)) {
+      try {
+        ids = JSON.parse(cache.get('ids_' + kode) || '[]');
+        if (ids.indexOf(id) < 0) ids.push(id);
+        ids = ids.slice(-40);
+        cache.put('ids_' + kode, JSON.stringify(ids), 21600);
+      } finally { lock.releaseLock(); }
+    }
+  }
+  const got = cache.getAll(ids.map(i => 'p_' + kode + '_' + i));
+  return Object.keys(got).map(k => JSON.parse(got[k])).filter(p => p.id !== id);
 }
