@@ -96,23 +96,33 @@
   /* touch controls */
   #touch { position: fixed; inset: 0; z-index: 5; touch-action: none; }
   #touchLayer { position: absolute; inset: 0; }
+  /* --s = button scale (set from screen size: bigger on tablets and Chromebooks) */
   #joyBase { position: absolute; width: 130px; height: 130px; margin: -65px 0 0 -65px; border-radius: 50%; background: rgba(255,255,255,.12); border: 3px solid rgba(255,255,255,.35); display: none; pointer-events: none; }
-  #joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; background: rgba(255,255,255,.55); }
-  #joyHint { position: absolute; left: 60px; bottom: 60px; width: 110px; height: 110px; border-radius: 50%; border: 3px dashed rgba(255,255,255,.3); pointer-events: none; }
-  .tb { position: absolute; width: 66px; height: 66px; border-radius: 50%; background: rgba(0,0,0,.35); border: 3px solid rgba(255,255,255,.65); color: #fff; font-size: 26px; padding: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; touch-action: none; }
-  .tb span { font-size: 10px; margin-top: 2px; }
+  #joyKnob { position: absolute; left: 50%; top: 50%; width: 46%; height: 46%; margin: -23% 0 0 -23%; border-radius: 50%; background: rgba(255,255,255,.55); }
+  #joyHint { position: absolute; left: calc(50px * var(--s, 1)); bottom: calc(50px * var(--s, 1)); width: calc(120px * var(--s, 1)); height: calc(120px * var(--s, 1)); border-radius: 50%; border: 3px dashed rgba(255,255,255,.3); pointer-events: none; display: flex; align-items: center; justify-content: center; color: rgba(255,255,255,.55); font-weight: 800; font-size: calc(13px * var(--s, 1)); text-align: center; }
+  .tb { position: absolute; width: calc(66px * var(--s, 1)); height: calc(66px * var(--s, 1)); border-radius: 50%; background: rgba(0,0,0,.35); border: 3px solid rgba(255,255,255,.65); color: #fff; font-size: calc(26px * var(--s, 1)); padding: 0; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; touch-action: none; }
+  .tb span { font-size: calc(10px * var(--s, 1)); margin-top: 2px; }
   .tb.on { background: rgba(255,255,255,.5); }
-  #bSwing { right: 22px; bottom: 22px; width: 94px; height: 94px; font-size: 36px; }
-  #bGrab { right: 128px; bottom: 16px; }
-  #bJump { right: 30px; bottom: 128px; }
-  #bWhip { right: 112px; bottom: 100px; }
-  #bFart { right: 204px; bottom: 26px; }
-  #bPower { right: 100px; bottom: 180px; border-color: #ffd23f; }
-  #bDown { right: 26px; bottom: 210px; }
-  #bAct { left: 50%; transform: translateX(-50%); bottom: 18px; width: auto; height: auto; border-radius: 22px; padding: 10px 20px; font-size: 20px; flex-direction: row; border-color: #7dff9b; background: rgba(0,80,30,.55); }
-  #bPause { top: 8px; left: 50%; transform: translateX(-50%); width: 44px; height: 44px; font-size: 18px; }
+  #bSwing { right: calc(22px * var(--s, 1)); bottom: calc(22px * var(--s, 1)); width: calc(96px * var(--s, 1)); height: calc(96px * var(--s, 1)); font-size: calc(36px * var(--s, 1)); }
+  #bGrab { right: calc(130px * var(--s, 1)); bottom: calc(16px * var(--s, 1)); width: calc(74px * var(--s, 1)); height: calc(74px * var(--s, 1)); border-color: #4dff88; }
+  #bGrab.holding { border-color: #ffd23f; background: rgba(120,90,0,.45); }
+  #bJump { right: calc(30px * var(--s, 1)); bottom: calc(130px * var(--s, 1)); }
+  #bWhip { right: calc(114px * var(--s, 1)); bottom: calc(104px * var(--s, 1)); }
+  #bFart { right: calc(214px * var(--s, 1)); bottom: calc(26px * var(--s, 1)); }
+  #bPower { right: calc(102px * var(--s, 1)); bottom: calc(184px * var(--s, 1)); border-color: #ffd23f; }
+  #bDown { right: calc(26px * var(--s, 1)); bottom: calc(212px * var(--s, 1)); }
+  #bAct { left: 50%; transform: translateX(-50%); bottom: 18px; width: auto; height: auto; border-radius: 22px; padding: calc(10px * var(--s, 1)) calc(20px * var(--s, 1)); font-size: calc(20px * var(--s, 1)); flex-direction: row; border-color: #7dff9b; background: rgba(0,80,30,.55); }
+  #bPause { top: 8px; left: 50%; transform: translateX(-50%); width: calc(44px * var(--s, 1)); height: calc(44px * var(--s, 1)); font-size: calc(18px * var(--s, 1)); }
+  /* target marker: shows what the tongue will grab */
+  #lockOn { position: absolute; left: 0; top: 0; width: 56px; height: 56px; margin: -28px 0 0 -28px; border: 3px solid #4dff88; border-radius: 50%; box-shadow: 0 0 10px #4dff88; display: none; pointer-events: none; animation: lockp .7s infinite alternate; }
+  #lockOn.throw { border-color: #ffd23f; box-shadow: 0 0 10px #ffd23f; border-style: dashed; }
+  @keyframes lockp { from { transform: scale(.85); } to { transform: scale(1.1); } }
+  .tapfx { position: fixed; width: 40px; height: 40px; margin: -20px 0 0 -20px; border: 3px solid #fff; border-radius: 50%; pointer-events: none; z-index: 6; animation: tapfx .35s ease-out forwards; }
+  .tapfx.hit { border-color: #4dff88; }
+  @keyframes tapfx { from { transform: scale(.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+  body.touch #cross { width: 30px; height: 30px; margin: -15px 0 0 -15px; }
   #rotate { position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center; background: rgba(10,20,40,.92); color: #fff; text-align: center; font-size: 22px; font-weight: 800; }
-  body.touch #help, body.touch #cross { display: none; }
+  body.touch #help { display: none; }
   body.touch .pc-only, body:not(.touch) .touch-only { display: none !important; }
   @media (orientation: portrait) { body.touch.small #rotate.show { display: flex; } }
   @media (max-height: 520px) {
@@ -170,6 +180,7 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
   </div>
   <div id="bossbar" class="hidden"><div id="bossname"></div><div class="bar"><div id="bosshp"></div></div></div>
   <div id="cross"></div>
+  <div id="lockOn"></div>
   <canvas id="minimap" width="180" height="180"></canvas>
   <div id="msgs"></div>
   <div id="combo"></div>
@@ -184,10 +195,10 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
 
 <div id="touch" class="hidden">
   <div id="touchLayer"></div>
-  <div id="joyHint"></div>
+  <div id="joyHint">dra for<br>å gå</div>
   <div id="joyBase"><div id="joyKnob"></div></div>
   <button class="tb" id="bSwing">🕸️<span>Sving</span></button>
-  <button class="tb" id="bGrab">✋<span>Grip/kast</span></button>
+  <button class="tb" id="bGrab">✋<span>Grip</span></button>
   <button class="tb" id="bJump">⤒<span>Hopp</span></button>
   <button class="tb" id="bWhip">👅<span>Pisk</span></button>
   <button class="tb" id="bFart">💨<span>Fis</span></button>
@@ -226,10 +237,11 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
       <b>B · P</b><span>Butikk på plassen midt i byen · Pause</span>
     </div>
     <div class="controls touch-only">
-      <b>Venstre tommel</b><span>Gå (dra hvor som helst på venstre side)</span>
-      <b>Høyre tommel</b><span>Dra for å se rundt</span>
+      <b>Venstre tommel</b><span>Gå (dra hvor som helst på venstre side) · dra helt ut = løp</span>
+      <b>Høyre tommel</b><span>Dra for å se rundt · kameraet følger etter Cappy av seg selv</span>
+      <b>👆 Trykk på et dyr</b><span>Tunga griper det du trykker på · har du noe i munnen, trykk der du vil kaste</span>
       <b>🕸️ Sving (hold)</b><span>Sving langs gata · sikt på nær bygning = zip</span>
-      <b>✋ Grip/kast</b><span>Grip ting i midten av skjermen · trykk igjen for å kaste</span>
+      <b>✋ Grip / 🎯 Kast</b><span>Griper det som har grønn ring rundt seg · trykk igjen for å kaste</span>
       <b>🧮 Løs</b><span>Dukker opp ved mattebobler, caps og bønneboder</span>
       <b>⚡ Kraft</b><span>Superkraft: hammer, lasso, chili, frost, tornado</span>
     </div>
@@ -237,7 +249,7 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
   </div>
 </div>
 
-<div id="pause" class="overlay hidden"><div class="panel"><h2>Pause</h2><p id="pauseStat"></p><p>Trykk for å fortsette</p><button id="resume" style="font-size:20px">▶ Fortsett</button> <button id="quitRun" style="font-size:20px">🏁 Avslutt runden og lagre poengene</button></div></div>
+<div id="pause" class="overlay hidden"><div class="panel"><h2>Pause</h2><p id="pauseStat"></p><p>Trykk for å fortsette</p><button id="camFollow" class="touch-only">🎥 Kamera følger Cappy: PÅ</button><br class="touch-only"><button id="resume" style="font-size:20px">▶ Fortsett</button> <button id="quitRun" style="font-size:20px">🏁 Avslutt runden og lagre poengene</button></div></div>
 
 <div id="over" class="overlay hidden">
   <div class="panel">
@@ -309,7 +321,9 @@ const PI = Math.PI;
 
 // ---------------------------------------------------------------- device detection
 const URLP = new URLSearchParams(location.search);
-const IS_TOUCH = URLP.has('touch') ? true : URLP.has('pc') ? false
+// IS_TOUCH can change while playing: a Chromebook/laptop with touch screen switches to touch controls when the screen is touched
+const TOUCH_FORCED = URLP.has('touch') || URLP.has('pc');
+let IS_TOUCH = URLP.has('touch') ? true : URLP.has('pc') ? false
   : (matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 1 && !matchMedia('(pointer: fine)').matches));
 const SMALL = IS_TOUCH && Math.min(innerWidth, innerHeight) < 560;
 const IS_CHROMEBOOK = /CrOS/.test(navigator.userAgent);
@@ -2653,7 +2667,7 @@ function addPoints(n, pos, label, big = false) {
 
 // ---------------------------------------------------------------- tongue actions
 function findGrabTarget() {
-  const o = camera.position, d = camDir, cands = [], assist = IS_TOUCH ? 0.06 : 0.035;
+  const o = camera.position, d = camDir, cands = [], assist = IS_TOUCH ? 0.11 : 0.035;
   for (const e of entities) {
     if (e.dead || e.state === 'held' || e.state === 'pull' || e.state === 'lasso' || e.state === 'orbit' || e.state === 'caged' || !e.mesh.visible) continue;
     const T = TYPES[e.type];
@@ -3208,37 +3222,78 @@ $('pause').addEventListener('click', () => resumeGame());
 document.addEventListener('visibilitychange', () => { if (document.hidden && running && (IS_TOUCH || freeMouse) && !shopOpen && !mathOpen && !gameOverOn) { paused = true; showPause(); } });
 // ---------------------------------------------------------------- touch controls
 const joy = { x: 0, y: 0 };
-let joyId = null, lookId = null, joyO = { x: 0, y: 0 }, lookLast = { x: 0, y: 0 };
+let joyId = null, lookId = null, joyO = { x: 0, y: 0 }, lookLast = { x: 0, y: 0 }, lookStart = null, joyStart = null, lastLookT = -10, JR = 60, touchReady = false;
 function resetTouch() {
   joyId = lookId = null; joy.x = joy.y = 0; $('joyBase').style.display = 'none';
   K.mouseL = false; K.jump = false; K.descend = false; P.breathing = false;
   document.querySelectorAll('.tb.on').forEach(b => b.classList.remove('on'));
 }
-if (IS_TOUCH) {
-  $('touch').classList.remove('hidden');
+// button/joystick size follows the screen: small phone ~1, tablet/Chromebook up to 1.4
+function touchScale() {
+  const m = Math.min(innerWidth, innerHeight);
+  document.documentElement.style.setProperty('--s', clamp(m / 420, 0.9, 1.4).toFixed(2));
+  JR = clamp(m * 0.12, 48, 85);
+  const jb = $('joyBase'); jb.style.width = jb.style.height = (JR * 2.3) + 'px'; jb.style.margin = (-JR * 1.15) + 'px 0 0 ' + (-JR * 1.15) + 'px';
+}
+addEventListener('resize', touchScale); touchScale();
+function tapFx(x, y, hit) {
+  const d = document.createElement('div'); d.className = 'tapfx' + (hit ? ' hit' : ''); d.style.left = x + 'px'; d.style.top = y + 'px';
+  document.body.appendChild(d); setTimeout(() => d.remove(), 400);
+}
+// tap on the screen = tongue grabs what you tapped on; with something in the mouth = throw it there
+function tapAction(x, y) {
+  const dir = new V3((x / innerWidth) * 2 - 1, -(y / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position).normalize();
+  const saved = camDir.clone(); camDir.copy(dir);
+  let hit = false;
+  try {
+    if (P.held) { throwHeld(); hit = true; }
+    else if (!P.pulling && findGrabTarget()) { grabOrThrow(); hit = true; }
+  } finally { camDir.copy(saved); }
+  tapFx(x, y, hit);
+}
+function setupTouch() {
+  if (touchReady) return; touchReady = true;
   const layer = $('touchLayer');
   layer.addEventListener('pointerdown', e => {
     e.preventDefault(); initAudio();
-    if (e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && joyId === null) {
-      joyId = e.pointerId; joyO = { x: e.clientX, y: e.clientY };
+    if (e.clientX < innerWidth * 0.5 && e.clientY > innerHeight * 0.22 && joyId === null) {
+      joyId = e.pointerId; joyO = { x: e.clientX, y: e.clientY }; joyStart = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 };
       const jb = $('joyBase'); jb.style.display = 'block'; jb.style.left = e.clientX + 'px'; jb.style.top = e.clientY + 'px';
-      $('joyKnob').style.transform = 'translate(0,0)';
-    } else if (lookId === null) { lookId = e.pointerId; lookLast = { x: e.clientX, y: e.clientY }; }
+      $('joyKnob').style.transform = 'translate(0,0)'; $('joyHint').style.display = 'none';
+    } else if (lookId === null) { lookId = e.pointerId; lookLast = { x: e.clientX, y: e.clientY }; lookStart = { x: e.clientX, y: e.clientY, t: performance.now(), moved: 0 }; }
     try { layer.setPointerCapture(e.pointerId); } catch (_) { }
   });
   layer.addEventListener('pointermove', e => {
     if (e.pointerId === joyId) {
-      let dx = (e.clientX - joyO.x) / 55, dy = (e.clientY - joyO.y) / 55; const l = Math.hypot(dx, dy);
-      if (l > 1) { dx /= l; dy /= l; }
-      joy.x = dx; joy.y = dy; $('joyKnob').style.transform = `translate(${dx * 40}px,${dy * 40}px)`;
+      let rx = e.clientX - joyO.x, ry = e.clientY - joyO.y, rl = Math.hypot(rx, ry);
+      if (joyStart) joyStart.moved = Math.max(joyStart.moved, Math.hypot(e.clientX - joyStart.x, e.clientY - joyStart.y));
+      // the joystick follows the thumb when it slides too far out
+      if (rl > JR * 1.4) { const k = (rl - JR * 1.4) / rl; joyO.x += rx * k; joyO.y += ry * k; rx -= rx * k; ry -= ry * k; rl = JR * 1.4; const jb = $('joyBase'); jb.style.left = joyO.x + 'px'; jb.style.top = joyO.y + 'px'; }
+      let dx = rx / JR, dy = ry / JR, l = Math.hypot(dx, dy);
+      if (l > 1) { dx /= l; dy /= l; l = 1; }
+      $('joyKnob').style.transform = `translate(${dx * JR * 0.75}px,${dy * JR * 0.75}px)`;
+      const dead = 0.12, s = l < dead ? 0 : (l - dead) / (1 - dead) / l;   // small dead zone in the middle
+      joy.x = dx * s; joy.y = dy * s;
     } else if (e.pointerId === lookId && playing()) {
-      camYaw -= (e.clientX - lookLast.x) * 0.0062; camPitch = clamp(camPitch - (e.clientY - lookLast.y) * 0.005, -1.1, 1.3);
-      lookLast = { x: e.clientX, y: e.clientY };
+      const f = 5.6 / Math.max(innerWidth, 400);
+      const mx = e.clientX - lookLast.x, my = e.clientY - lookLast.y;
+      camYaw -= mx * f; camPitch = clamp(camPitch - my * f * 0.85, -1.1, 1.3);
+      lookLast = { x: e.clientX, y: e.clientY }; lastLookT = time;
+      if (lookStart) lookStart.moved += Math.abs(mx) + Math.abs(my);
     }
   });
   const endP = e => {
-    if (e.pointerId === joyId) { joyId = null; joy.x = joy.y = 0; $('joyBase').style.display = 'none'; }
-    if (e.pointerId === lookId) lookId = null;
+    if (e.pointerId === joyId) {
+      joyId = null; joy.x = joy.y = 0; $('joyBase').style.display = 'none';
+      // a quick tap on the left side (no dragging) also grabs/throws
+      if (joyStart && e.type === 'pointerup' && joyStart.moved < 16 && performance.now() - joyStart.t < 300 && playing()) tapAction(e.clientX, e.clientY);
+      joyStart = null;
+    }
+    if (e.pointerId === lookId) {
+      lookId = null;
+      if (lookStart && e.type === 'pointerup' && lookStart.moved < 16 && performance.now() - lookStart.t < 350 && playing()) tapAction(e.clientX, e.clientY);
+      lookStart = null;
+    }
   };
   layer.addEventListener('pointerup', endP); layer.addEventListener('pointercancel', endP);
   const holdBtn = (id, down, up) => {
@@ -3257,6 +3312,56 @@ if (IS_TOUCH) {
   holdBtn('bAct', () => { if (playing()) doInteract(); });
   $('bPause').addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (running) { paused = true; resetTouch(); showPause(); } });
   if (SMALL) $('rotOk').addEventListener('click', () => $('rotate').classList.remove('show'));
+}
+function setTouchMode(on) {
+  if (on === IS_TOUCH && (!on || touchReady)) return;
+  IS_TOUCH = on; document.body.classList.toggle('touch', on);
+  if (on) {
+    setupTouch(); $('touch').classList.remove('hidden');
+    freeMouse = false; document.body.classList.remove('freemouse');
+    if (document.pointerLockElement) document.exitPointerLock();
+    locked = false;
+    if (paused) $('pause').classList.remove('hidden'); else $('pause').classList.add('hidden');
+  } else {
+    resetTouch(); $('touch').classList.add('hidden'); $('lockOn').style.display = 'none';
+    if (running && !shopOpen && !mathOpen && !gameOverOn) { paused = true; showPause(); }   // a click on the pause screen locks the mouse again
+  }
+}
+if (IS_TOUCH) setTouchMode(true);
+// laptops/Chromebooks with both touch screen and touchpad: switch controls after what was used last
+if (!TOUCH_FORCED && navigator.maxTouchPoints > 0) {
+  addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' && !IS_TOUCH) { setTouchMode(true); msg('👆 Touchkontroller på! Bruk musa for å bytte tilbake.', '#7dff9b'); }
+    else if (e.pointerType === 'mouse' && IS_TOUCH && matchMedia('(any-pointer: fine)').matches) setTouchMode(false);
+  }, true);
+}
+$('camFollow').addEventListener('click', e => {
+  e.stopPropagation(); G.settings.camFollow = G.settings.camFollow === false; save(); renderCamFollow();
+});
+function renderCamFollow() { $('camFollow').textContent = '🎥 Kamera følger Cappy: ' + (G.settings.camFollow === false ? 'AV' : 'PÅ'); }
+renderCamFollow();
+// touch: the camera slowly turns to where Cappy is going, so you don't need a second thumb all the time
+function camAutoFollow(dt) {
+  if (!IS_TOUCH || G.settings.camFollow === false || lookId !== null || time - lastLookT < 0.8 || !playing()) return;
+  const hs = Math.hypot(P.vel.x, P.vel.z);
+  // not when walking sideways/backwards (then the camera would spin around)
+  if (hs < 5 || joy.y > 0.3 || Math.abs(joy.x) > 0.5 || P.climbing) return;
+  const want = Math.atan2(P.vel.x, P.vel.z); let d = want - camYaw; d = Math.atan2(Math.sin(d), Math.cos(d));
+  if (Math.abs(d) > 2.2) return;   // moving towards the camera: leave it alone
+  camYaw += clamp(d, -0.5, 0.5) * Math.min(1, dt * 1.2 * clamp(hs / 20, 0.3, 1));
+}
+// touch: a green ring around what the tongue will grab (yellow when you hold something = where it will be thrown)
+let lockTarget = null;
+function updateLockOn() {
+  const el = $('lockOn');
+  if (!IS_TOUCH || !playing()) { el.style.display = 'none'; return; }
+  let p = null;
+  if (P.held) { p = getAimPoint(); el.className = 'throw'; }
+  else if (lockTarget && !lockTarget.dead && lockTarget.mesh.visible && lockTarget.state !== 'held' && lockTarget.state !== 'pull') { p = tmpV.copy(lockTarget.mesh.position); p.y += TYPES[lockTarget.type].hh; el.className = ''; }
+  if (!p) { el.style.display = 'none'; return; }
+  const v = tmpV2.copy(p).project(camera);
+  if (v.z > 1 || Math.abs(v.x) > 1.1 || Math.abs(v.y) > 1.1) { el.style.display = 'none'; return; }
+  el.style.display = 'block'; el.style.left = ((v.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - v.y) / 2 * innerHeight) + 'px';
 }
 
 // ---------------------------------------------------------------- start screen / settings
@@ -3721,6 +3826,7 @@ function updateTongue(dt) {
 
 // ---------------------------------------------------------------- camera
 function updateCamera(dt) {
+  camAutoFollow(dt);
   const right = new V3(-Math.cos(camYaw), 0, Math.sin(camYaw));
   const target = P.pos.clone().setY(P.pos.y + 2.8 * P.scale).addScaledVector(right, (IS_TOUCH ? 0.8 : 1.4) * P.scale);
   const f = new V3(Math.sin(camYaw) * Math.cos(camPitch), Math.sin(camPitch), Math.cos(camYaw) * Math.cos(camPitch));
@@ -3808,10 +3914,10 @@ function update(dt) {
   updateWaves(dt);
   shopCoin.rotation.z += dt * 2; shopCoin.position.y = 9 + Math.sin(time * 2) * 0.4;
 
-  if (!IS_TOUCH && uf % 4 === 0) {
-    let cls = '';
+  if (uf % 4 === 0) {
+    let cls = ''; lockTarget = null;
     if (P.held) { const ap = getAimPoint(); cls = bosses.some(B => B.alive && ap.distanceTo(B.center) < 1) ? 'boss' : 'swing'; }
-    else if (findGrabTarget()) cls = 'grab';
+    else if (!P.pulling && (lockTarget = findGrabTarget())) cls = 'grab';
     else {
       const minT = camera.position.distanceTo(P.pos) - 1, h = rayBuildings(camera.position, camDir, 2500);
       if (h && h.t > minT && h.t - minT < 80) cls = 'zip';
@@ -3819,6 +3925,7 @@ function update(dt) {
     }
     $('cross').className = cls;
   }
+  updateLockOn();
   // HUD
   $('pts').textContent = G.points; $('coins').textContent = G.coins; $('mstat').textContent = G.stats.right;
   $('hpbar').style.width = Math.max(0, P.hp) + '%';
@@ -3849,7 +3956,9 @@ function update(dt) {
   if (IS_TOUCH) {
     const ba = $('bAct'); ba.classList.toggle('hidden', !interact); if (interact) ba.textContent = interact.label;
     $('bPower').classList.toggle('hidden', !pw);
-    $('bDown').classList.toggle('hidden', !hasPower('propell') && !hasPower('konge'));
+    $('bDown').classList.toggle('hidden', !hasPower('propell') && !hasPower('konge') && !hasPower('teppe') && !hasPower('vinger'));
+    const bg = $('bGrab'), hold = !!P.held;
+    if (bg.classList.contains('holding') !== hold) { bg.classList.toggle('holding', hold); bg.innerHTML = hold ? '🎯<span>Kast</span>' : '✋<span>Grip</span>'; }
   }
   if (uf % (IS_TOUCH ? 4 : 2) === 0) drawMinimap();
   saveT += dt; if (saveT > 5) { saveT = 0; save(); }
