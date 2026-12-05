@@ -215,7 +215,7 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
     <div style="font-size:17px;font-weight:700;margin:2px 0 6px;opacity:.95">Laget av Viljar Hatlevoll Heggestad</div>
     <p>Cappy the Capybara har en tunge som kan strekke seg <b>uendelig langt</b>!<br>
     Løs mattestykker 🧮 for mynter, superkrefter og premier. <b>Tre riktige på rad = premiekiste!</b><br>
-    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🐊 Finn den <b>blå politiboksen</b> i hjørnet av byen og kom deg over <b>krokodillebroen</b> – da får du KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
+    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🤫 Et sted i byen skjuler det seg en <b>hemmelig inngang</b> – den som finner den og kommer seg over, får KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
       <div><b>Nivå:</b><button class="opt" data-level="1">1</button><button class="opt" data-level="2">2</button><button class="opt" data-level="3">3</button> <span id="levelDesc" style="font-size:13px"></span></div>
@@ -499,7 +499,7 @@ const BOSS_DEFS = [
 ];
 const isBossBlock = (bx, bz) => BOSS_DEFS.find(b => b.block[0] === bx && b.block[1] === bz);
 // open blocks: the super-boss arena and the two minigame parks
-const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '-4,-4': 'bro', '1,1': 'kart' };
+const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart' };
 const specialBlock = (bx, bz) => SPECIAL_BLOCKS[bx + ',' + bz];
 function genBlock(bx, bz) {
   const cx = bx * CELL, cz = bz * CELL, dist = Math.hypot(bx, bz);
@@ -2680,7 +2680,9 @@ function findInteract() {
   }
   for (const b of BRIDGE.boxes) {
     const d = Math.hypot(P.pos.x - b.pos.x, P.pos.z - b.pos.z);
-    if (d < 4 && Math.abs(P.pos.y - b.pos.y) < 3 && d < bd) { bd = d; best = { kind: 'bro', b, label: b.up ? '🚓 Ned' : '🚓 Gå inn', hint: b.up ? `🚓 Trykk ${KEY('R')} for å teleportere ned igjen` : `🚓 Politiboksen! Trykk ${KEY('R')} for å teleportere til 🐊 KROKODILLEBROEN (kom over = 👑 KONGEMAKT)` }; }
+    if (b.up && !BR.on) continue;
+    // the police boxes in the corners are a SECRET entrance: no text, just press R (touch: a small 🚓 button)
+    if (d < 4 && Math.abs(P.pos.y - b.pos.y) < 3 && d < bd) { bd = d; best = { kind: 'bro', b, label: b.up ? '🚓 Ned' : '🚓', hint: b.up ? `🚓 Trykk ${KEY('R')} for å teleportere ned igjen` : '' }; }
   }
   if (!G.settings.math) return best;
   for (const b of mathBubbles) { if (!b.active || b.cd > 0) continue; const d = c.distanceTo(b.s.position); if (d < (hasPower('magnet') ? 14 : 3.2) && d < bd) { bd = d; best = { kind: 'math', b, label: '🧮 Løs', hint: `🧮 ${b.gold ? 'Gyllent mattestykke (x3 mynter)!' : 'Mattestykke!'} Trykk ${KEY('R')} for å løse` }; } }
@@ -2694,7 +2696,7 @@ function doInteract() {
   if (it.kind === 'mini') { startMini(it.g); interact = null; return; }
   if (it.kind === 'kart') { startKart(); interact = null; return; }
   if (it.kind === 'kartstop') { stopKart('🏎️ Du parkerte gokarten. Kom tilbake når du vil!'); interact = null; return; }
-  if (it.kind === 'bro') { if (it.b.up) leaveBridge(true); else startBridge(); interact = null; return; }
+  if (it.kind === 'bro') { if (it.b.up) leaveBridge(true); else startBridge(it.b); interact = null; return; }
   if (it.kind === 'food') {
     it.e.foodCD = time + 30; P.hp = Math.min(100, P.hp + 40); sfx('pick');
     popup(pick(FOOD[it.e.food].say) + ' +40 ❤️', P.pos.clone().setY(P.pos.y + 3), '#ff8080', 26);
@@ -3813,7 +3815,7 @@ function collidePlayer() {
       else { p.z = b.maxZ + PR; if (P.vel.z < 0) P.vel.z = 0; P.wall = { b, nx: 0, nz: 1 }; }
     }
   }
-  p.x = clamp(p.x, -CITY - 25, CITY + 25); p.z = clamp(p.z, -CITY - 25, CITY + 25);
+  if (!BR.on && !(BR.showT > 0)) { p.x = clamp(p.x, -CITY - 25, CITY + 25); p.z = clamp(p.z, -CITY - 25, CITY + 25); }   // (the secret bridge is out at sea)
 }
 function updatePlayer(dt) {
   const fast = (hasPower('lyn') ? 1.9 : 1) * (hasPower('ninja') ? 1.3 : 1) * (hasPower('mini') ? 1.5 : 1) * (hasPower('teppe') ? 1.5 : 1), flying = hasPower('propell') || hasPower('konge') || hasPower('teppe') || hasPower('vinger');
@@ -4024,7 +4026,6 @@ function drawMinimap() {
   }
   for (const B of bosses) if (B.alive) dot(B.pos.x, B.pos.z, B.super ? 6 : 4, B.super ? '#e040fb' : '#ff2d55');
   for (const g of MINI_SITES) dot(g.pad.x, g.pad.z, 3.5, g.dotCol);
-  dot(BRIDGE.boxes[0].pos.x, BRIDGE.boxes[0].pos.z, 4.5, '#2962ff');
   dot(KART.home.x, KART.home.z, 3.5, '#ffd23f');
   for (const g of ghosts.values()) if (g.mesh.visible) dot(g.mesh.position.x, g.mesh.position.z, 2.6, '#7dff9b');
   mm.restore();
@@ -4462,25 +4463,27 @@ function kartHint() {
 }
 
 // ---------------------------------------------------------------- 🐊 KROKODILLEBROEN: glass plates high above a pool of crocodiles and sharks
-// A blue police box on the ground teleports you up to the start tower. 10 rows of 3 glass plates lead over to the finish tower.
+// A blue police box teleports you to the start tower. 10 rows of 3 glass plates lead over to the finish tower.
 // Each row has a math question and the plates show three answers: only the right plate holds. Fall down = teleported to the park.
 // No superpowers (and no tongue-swinging or farting) while you are on the bridge. Make it all the way over = 👑 KONGEMAKT.
-const BRIDGE = { on: false, rows: [], boxes: [], cur: 0, q: null, saved: null, labels: [], X: -4 * CELL, Z: -4 * CELL, H: 30, ROWS: 10 };
+// The bridge is SECRET: it stands far out over the sea and can't be seen until you step into a police box (one near each corner
+// of the city, no sign – just stand next to it and press R). Big glass plates: 7.8 × 7.2 m, so it is easy to land on the one you choose.
+const BRIDGE = { on: false, rows: [], boxes: [], cur: 0, q: null, saved: null, labels: [], X: 0, Z: -(CITY + 320), H: 30, ROWS: 10,
+  TW: 7.8, TD: 7.2, COL: 8.6, ROW: 8.8, HALF: 14, showT: 0, entry: null };
 const BR = BRIDGE;
+BR.Z0 = BR.Z - (BR.ROWS - 1) / 2 * BR.ROW;            // z of the first row
+BR.START = BR.Z0 - BR.TD / 2 - 0.8;                     // edge of the start tower
+BR.GOAL = BR.Z0 + (BR.ROWS - 1) * BR.ROW + BR.TD / 2 + 0.8;   // edge of the finish tower
 {
-  const X = BR.X, Z = BR.Z, H = BR.H;
-  // two towers, a pool between them
+  const X = BR.X, Z = BR.Z, H = BR.H, W = BR.HALF, grp = new THREE.Group(); grp.visible = false; scene.add(grp); BR.grp = grp;
+  // two towers standing in the sea
   const tw = (z0, z1, col) => {
-    const p = [part(BOX, col, X, H / 2, (z0 + z1) / 2, 18, H, z1 - z0), part(BOX, 0xeeeeee, X, H + 0.15, (z0 + z1) / 2, 18.4, 0.3, z1 - z0 + 0.4)];
-    for (let y = 4; y < H - 2; y += 4) for (const s of [-1, 1]) for (const dz of [-3, 3]) p.push(part(BOX, 0x90caf9, X + s * 9.03, y, (z0 + z1) / 2 + dz, 0.1, 2, 2.4));
-    scene.add(mergedMesh(p)); addAABB(X - 9, X + 9, 0, H, z0, z1);
+    const p = [part(BOX, col, X, (H - 2) / 2 - 1, (z0 + z1) / 2, W * 2, H + 2, z1 - z0), part(BOX, 0xeeeeee, X, H + 0.15, (z0 + z1) / 2, W * 2 + 0.4, 0.3, z1 - z0 + 0.4)];
+    for (let y = 4; y < H - 2; y += 4) for (const s of [-1, 1]) for (const dz of [-3, 3]) p.push(part(BOX, 0x90caf9, X + s * (W + 0.03), y, (z0 + z1) / 2 + dz, 0.1, 2, 2.4));
+    grp.add(mergedMesh(p)); addAABB(X - W, X + W, -3, H, z0, z1);
   };
-  tw(Z - 32, Z - 20, 0x37474f); tw(Z + 20, Z + 32, 0x4e342e);
-  const pool = [part(BOX, 0x9e9e9e, X, 0.6, Z - 19.5, 50, 0.8, 1), part(BOX, 0x9e9e9e, X, 0.6, Z + 19.5, 50, 0.8, 1), part(BOX, 0x9e9e9e, X - 24.5, 0.6, Z, 1, 0.8, 40), part(BOX, 0x9e9e9e, X + 24.5, 0.6, Z, 1, 0.8, 40)];
-  scene.add(mergedMesh(pool));
-  const water = new THREE.Mesh(new THREE.PlaneGeometry(48, 38), new THREE.MeshStandardMaterial({ color: 0x1e6e8c, roughness: 0.15, metalness: 0.3, transparent: true, opacity: 0.9 }));
-  water.rotation.x = -PI / 2; water.position.set(X, 0.75, Z); scene.add(water); BR.water = water;
-  // crocodiles and sharks swimming around
+  tw(BR.START - 13, BR.START, 0x37474f); tw(BR.GOAL, BR.GOAL + 13, 0x4e342e);
+  // crocodiles and sharks in the sea under the bridge
   BR.beasts = [];
   const croc = () => mergedMesh([part(BOX, 0x33691e, 0, 0, 0, 1.3, 0.55, 4.2), part(BOX, 0x558b2f, 0, 0.05, 2.8, 0.9, 0.38, 1.8), part(CONE, 0x33691e, 0, 0, -3.2, 0.6, 2.4, 0.4, -PI / 2),
     part(SPH, 0xffeb3b, 0.3, 0.35, 2.1, 0.14, 0.14, 0.14), part(SPH, 0xffeb3b, -0.3, 0.35, 2.1, 0.14, 0.14, 0.14), part(SPH, 0x111111, 0.3, 0.38, 2.2, 0.07, 0.08, 0.06), part(SPH, 0x111111, -0.3, 0.38, 2.2, 0.07, 0.08, 0.06),
@@ -4488,42 +4491,41 @@ const BR = BRIDGE;
     ...[-1.2, -0.4, 0.4, 1.2].map(dz => part(CONE, 0x2e5016, 0, 0.35, dz, 0.18, 0.3, 0.18))]);
   const shark = () => mergedMesh([part(SPH, 0x78909c, 0, -0.3, 0, 0.8, 0.7, 2.8), part(SPH, 0xeceff1, 0, -0.55, 0.3, 0.6, 0.4, 2.2), part(CONE, 0x607d8b, 0, 0.9, -0.2, 0.12, 1.5, 0.7),
     part(CONE, 0x607d8b, 0, -0.2, -2.9, 0.1, 1.4, 0.6, PI / 2), part(SPH, 0x111111, 0.45, -0.1, 1.9, 0.08, 0.08, 0.08), part(SPH, 0x111111, -0.45, -0.1, 1.9, 0.08, 0.08, 0.08)]);
-  for (let i = 0; i < 7; i++) {
-    const m = i % 2 ? shark() : croc(); m.position.set(X, 0.75, Z); scene.add(m);
-    BR.beasts.push({ m, a: rr(0, PI * 2), r: rr(6, 16), sp: (i % 2 ? 0.35 : 0.18) * (Math.random() < 0.5 ? -1 : 1), cz: rr(-8, 8), shark: !!(i % 2), snap: 0 });
+  for (let i = 0; i < 12; i++) {
+    const m = i % 2 ? shark() : croc(); m.scale.setScalar(1.6); grp.add(m);
+    BR.beasts.push({ m, a: rr(0, PI * 2), r: rr(6, 20), sp: (i % 2 ? 0.3 : 0.15) * (Math.random() < 0.5 ? -1 : 1), cz: rr(-25, 25), shark: !!(i % 2), snap: 0 });
   }
-  const warn = textSprite('🐊 FARE! KROKODILLER OG HAIER 🦈', '#b71c1c', '#fff', 512, 64, 'bold 30px Segoe UI, sans-serif'); warn.scale.set(12, 1.5, 1); warn.position.set(X + 25.05, 2.2, Z); scene.add(warn); fixSign(warn, PI / 2);
   // the glass plates
-  const tileGeo = new THREE.BoxGeometry(2.6, 0.3, 2.4);
+  const tileGeo = new THREE.BoxGeometry(BR.TW, 0.3, BR.TD);
   BR.glass = new THREE.MeshStandardMaterial({ color: 0xb3e5fc, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55 });
   BR.good = new THREE.MeshStandardMaterial({ color: 0x69f0ae, roughness: 0.1, transparent: true, opacity: 0.75 });
   for (let r = 0; r < BR.ROWS; r++) {
-    const row = [], z = Z - 18 + r * 4;
+    const row = [], z = BR.Z0 + r * BR.ROW;
     for (let c = 0; c < 3; c++) {
-      const x = X + (c - 1) * 3.4, m = new THREE.Mesh(tileGeo, BR.glass); m.position.set(x, H - 0.15, z); m.receiveShadow = true; scene.add(m);
-      const box = { minX: x - 1.3, maxX: x + 1.3, minY: H - 0.3, top: H, minZ: z - 1.2, maxZ: z + 1.2 }; box.mn = [box.minX, box.minY, box.minZ]; box.mx = [box.maxX, box.top, box.maxZ];
+      const x = X + (c - 1) * BR.COL, m = new THREE.Mesh(tileGeo, BR.glass); m.position.set(x, H - 0.15, z); m.receiveShadow = true; grp.add(m);
+      const box = { minX: x - BR.TW / 2, maxX: x + BR.TW / 2, minY: H - 0.3, top: H, minZ: z - BR.TD / 2, maxZ: z + BR.TD / 2 }; box.mn = [box.minX, box.minY, box.minZ]; box.mx = [box.maxX, box.top, box.maxZ];
       row.push({ x, z, m, box, broken: false, solid: false });
     }
     BR.rows.push(row);
   }
-  for (let c = 0; c < 3; c++) { const l = makeLabel(256, 128, 2.4, 1.2); scene.add(l.sprite); l.sprite.visible = false; BR.labels.push(l); }
-  BR.board = makeLabel(1024, 192, 16, 3); BR.board.sprite.position.set(X, H + 7, Z + 24); scene.add(BR.board.sprite); BR.board.sprite = fixSign(BR.board.sprite, PI); BR.board.set('🐊 KROKODILLEBROEN', '#0d47a1');
-  const flag = mergedMesh([part(CYL, 0xeeeeee, X, H + 2.5, Z + 26, 0.1, 5, 0.1), part(BOX, 0xffd23f, X + 1, H + 4.4, Z + 26, 2, 1.2, 0.05)]); scene.add(flag);
-  const goal = textSprite('👑 MÅL', '#ffd23f', '#4a148c'); goal.scale.set(4, 1, 1); goal.position.set(X, H + 2, Z + 22); scene.add(goal);
-  // blue police boxes: one on the ground (in), one on the start tower (back down)
+  for (let c = 0; c < 3; c++) { const l = makeLabel(256, 128, 4.4, 2.2); grp.add(l.sprite); l.sprite.visible = false; BR.labels.push(l); }
+  BR.board = makeLabel(1024, 192, 22, 4.1); BR.board.sprite.position.set(X, H + 10, BR.GOAL + 0.5); grp.add(BR.board.sprite); BR.board.sprite = fixSign(BR.board.sprite, PI); BR.board.set('🐊 KROKODILLEBROEN', '#0d47a1');
+  grp.add(mergedMesh([part(CYL, 0xeeeeee, X, H + 2.5, BR.GOAL + 6, 0.1, 5, 0.1), part(BOX, 0xffd23f, X + 1, H + 4.4, BR.GOAL + 6, 2, 1.2, 0.05)]));
+  const goal = textSprite('👑 MÅL', '#ffd23f', '#4a148c'); goal.scale.set(5, 1.25, 1); goal.position.set(X, H + 2, BR.GOAL + 2); grp.add(goal);
+  // blue police boxes: one near each corner of the city (secret – no sign), and one on the start tower that takes you back down
   const lampMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const policeBox = (x, y, z, up) => {
+  const policeBox = (x, y, z, up, parent) => {
     const p = [part(BOX, 0x0d2a7a, x, y + 1.6, z, 1.9, 3.2, 1.9), part(BOX, 0x0a2163, x, y + 3.3, z, 2.1, 0.25, 2.1), part(BOX, 0x0d2a7a, x, y + 3.55, z, 1.6, 0.3, 1.6), part(BOX, 0x111111, x, y + 2.95, z - 0.97, 1.6, 0.32, 0.04)];
     for (const s of [-1, 1]) for (const yy of [1.2, 1.9, 2.5]) p.push(part(BOX, yy > 2.4 ? 0xe3f2fd : 0x1a3f9e, x + s * 0.42, y + yy, z - 0.97, 0.6, 0.45, 0.04));
-    scene.add(mergedMesh(p));
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.45, 10), lampMat); lamp.position.set(x, y + 3.92, z); scene.add(lamp);
-    const s = textSprite('POLITI', '#111', '#fff'); s.scale.set(1.5, 0.38, 1); s.position.set(x, y + 2.95, z - 1.0); scene.add(s); fixSign(s, PI);
-    const big = textSprite(up ? '🚓 Ned igjen' : '🚓 Krokodillebroen', '#1565c0', '#fff', 384, 64, 'bold 34px Segoe UI, sans-serif'); big.scale.set(6, 1, 1); big.position.set(x, y + 5, z); scene.add(big);
+    parent.add(mergedMesh(p));
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.45, 10), lampMat); lamp.position.set(x, y + 3.92, z); parent.add(lamp);
+    const s = textSprite('POLITI', '#111', '#fff'); s.scale.set(1.5, 0.38, 1); s.position.set(x, y + 2.95, z - 1.0); parent.add(s); fixSign(s, PI);
+    if (up) { const big = textSprite('🚓 Ned igjen', '#1565c0', '#fff', 384, 64, 'bold 34px Segoe UI, sans-serif'); big.scale.set(6, 1, 1); big.position.set(x, y + 5, z); parent.add(big); }
     addAABB(x - 0.95, x + 0.95, y, y + 3.4, z - 0.95, z + 0.95);
-    BR.boxes.push({ pos: new V3(x, y, z - 1.6), up, lamp });
+    BR.boxes.push({ pos: new V3(x, y, z), up });
   };
-  policeBox(X + 16, 0.3, Z - 26, false);
-  policeBox(X + 7, H, Z - 29, true);
+  for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) policeBox(sx * (N * CELL + 27), 0.3, sz * (N * CELL + 22), false, scene);
+  policeBox(X + W - 3, H, BR.START - 8, true, grp);
   BR.lampMat = lampMat;
 }
 bridgeReset();
@@ -4539,9 +4541,10 @@ function bridgeRow() {
   if (BR.cur >= BR.ROWS) { BR.q = null; BR.board.set('🏁 Hopp over til MÅL!', '#2e7d32'); return; }
   BR.q = genQ(); BR.choices = makeChoices(BR.q.ans, 3); BR.right = BR.choices.indexOf(BR.q.ans);
   BR.board.set(`Rad ${BR.cur + 1}/${BR.ROWS}:  ${BR.q.text} = ?`, '#0d47a1');
-  BR.rows[BR.cur].forEach((t, c) => { const l = BR.labels[c]; l.set(String(BR.choices[c]), '#1a237e'); l.sprite.position.set(t.x, BR.H + 1.4, t.z); l.sprite.visible = true; });
+  BR.rows[BR.cur].forEach((t, c) => { const l = BR.labels[c]; l.set(String(BR.choices[c]), '#1a237e'); l.sprite.position.set(t.x, BR.H + 2, t.z); l.sprite.visible = true; });
 }
-function startBridge() {
+function startBridge(box) {
+  BR.entry = box || BR.boxes.find(b => !b.up);
   if (MG) endMini();
   // no superpowers on the bridge: put them away and give them back afterwards
   BR.saved = { powers: { ...P.powers }, pOrder: [...P.pOrder], kingCape: P.kingCape, beanT: P.beanT };
@@ -4551,15 +4554,19 @@ function startBridge() {
   if (P.held) { recycle(P.held); P.held = null; } if (P.pulling) { recycle(P.pulling); P.pulling = null; }
   if (P.lasso && P.lasso.e) recycle(P.lasso.e); P.lasso = null;
   endSwing(false); P.climbing = false;
-  BR.on = true; bridgeReset(); bridgeRow();
-  P.pos.set(BR.X, BR.H + 0.05, BR.Z - 24); P.vel.set(0, 0, 0); camYaw = 0; camPitch = -0.15;
+  BR.on = true; BR.grp.visible = true; bridgeReset(); bridgeRow();
+  P.pos.set(BR.X, BR.H + 0.05, BR.START - 5); P.vel.set(0, 0, 0); camYaw = 0; camPitch = -0.15;
   burst(P.pos.clone().setY(P.pos.y + 1), 0x2962ff, 30, 8); sfx('ring');
   msg('🐊 KROKODILLEBROEN! Hopp på glassplaten med RIKTIG svar – feil plate knuser! Ingen superkrefter her. Kom over = 👑 KONGEMAKT', '#80d8ff');
 }
 // leave the bridge: give back the powers you had (not when you won – then you get KONGEMAKT instead)
+function bridgeExit() {   // back out of the police box you came in by
+  const b = BR.entry || BR.boxes.find(x => !x.up);
+  P.pos.set(b.pos.x, 0.3, b.pos.z - 2.6); P.vel.set(0, 0, 0); camYaw = PI; BR.grp.visible = false;
+}
 function leaveBridge(down, won = false) {
-  if (!BR.on) { if (down) { P.pos.set(BR.boxes[0].pos.x, 0.3, BR.boxes[0].pos.z - 2); P.vel.set(0, 0, 0); } return; }
-  BR.on = false;
+  if (!BR.on) { if (down) bridgeExit(); return; }
+  BR.on = false; if (!won) BR.grp.visible = false;
   const s = BR.saved; BR.saved = null;
   if (s && !won) {
     P.powers = s.powers; P.pOrder = s.pOrder.filter(k => P.powers[k] > 0); P.beanT = s.beanT; refreshHat();
@@ -4568,7 +4575,7 @@ function leaveBridge(down, won = false) {
   for (const l of BR.labels) l.sprite.visible = false;
   BR.board.set('🐊 KROKODILLEBROEN', '#0d47a1');
   bridgeReset();
-  if (down) { P.pos.set(BR.boxes[0].pos.x, 0.3, BR.boxes[0].pos.z - 2); P.vel.set(0, 0, 0); camYaw = PI; msg('🚓 Tilbake på bakken', '#ccc'); }
+  if (down) { bridgeExit(); msg('🚓 Tilbake på bakken', '#ccc'); }
 }
 function breakTile(t) {
   t.broken = true; t.m.visible = false;
@@ -4576,24 +4583,22 @@ function breakTile(t) {
   burst(new V3(t.x, BR.H, t.z), 0xb3e5fc, 30, 9, 1.2, 25); sfx('glass');
 }
 function updateBridge(dt) {
-  const near = Math.hypot(P.pos.x - BR.X, P.pos.z - BR.Z) < 150;
   BR.lampMat.color.setHex(Math.floor(time * 3) % 2 ? 0xffffff : 0x64b5f6);
-  if (near) {
-    BR.water.position.y = 0.75 + Math.sin(time * 1.5) * 0.05;
-    for (const b of BR.beasts) {
-      b.a += b.sp * dt; const x = BR.X + Math.cos(b.a) * b.r, z = BR.Z + b.cz + Math.sin(b.a) * b.r * 0.55;
-      b.m.position.set(x, b.shark ? 0.75 + Math.sin(time * 2 + b.r) * 0.1 : 0.7, z);
-      b.m.rotation.y = Math.atan2(-Math.sin(b.a) * b.sp, Math.cos(b.a) * 0.55 * b.sp);
-      if (!b.shark) { b.snap -= dt; if (b.snap <= 0) b.snap = rr(1.5, 4); b.m.rotation.x = b.snap < 0.3 ? -0.25 : 0; }
-    }
+  if (BR.showT > 0 && (BR.showT -= dt) <= 0) {   // after a win: fly home to the park with KONGEMAKT
+    BR.grp.visible = false; P.pos.set(rr(-4, 4), 0.3, -14); P.vel.set(0, 0, 0); camYaw = 0; msg('👑 Du er tilbake i parken – fly rundt med KONGEMAKT!', '#ffd23f');
+  }
+  if (!BR.grp.visible) return;
+  for (const b of BR.beasts) {
+    b.a += b.sp * dt; const x = BR.X + Math.cos(b.a) * b.r, z = BR.Z + b.cz + Math.sin(b.a) * b.r * 1.4;
+    b.m.position.set(x, b.shark ? -1.4 + Math.sin(time * 2 + b.r) * 0.12 : -1.5, z);
+    b.m.rotation.y = Math.atan2(-Math.sin(b.a) * b.sp, Math.cos(b.a) * 1.4 * b.sp);
+    if (!b.shark) { b.snap -= dt; if (b.snap <= 0) b.snap = rr(1.5, 4); b.m.rotation.x = b.snap < 0.3 ? -0.25 : 0; }
   }
   const H = BR.H, onTop = P.grounded && Math.abs(P.pos.y - H) < 0.1;
-  // climbed up the start tower without the police box? Then the bridge rules start anyway
-  if (!BR.on && onTop && Math.abs(P.pos.x - BR.X) < 9 && P.pos.z > BR.Z - 32 && P.pos.z < BR.Z - 20 && !hasPower('konge') && !hasPower('propell') && !hasPower('teppe') && !hasPower('vinger')) { startBridge(); return; }
   // standing on a plate?
-  if (onTop && Math.abs(P.pos.z - BR.Z) < 20) {
-    let best = null, bd = 9;
-    BR.rows.forEach((row, r) => row.forEach((t, c) => { if (t.broken) return; const d = Math.hypot(P.pos.x - t.x, P.pos.z - t.z); if (d < bd && Math.abs(P.pos.x - t.x) < 1.9 && Math.abs(P.pos.z - t.z) < 1.8) { bd = d; best = { t, r, c }; } }));
+  if (onTop && P.pos.z > BR.START && P.pos.z < BR.GOAL) {
+    let best = null, bd = 99;
+    BR.rows.forEach((row, r) => row.forEach((t, c) => { if (t.broken) return; const d = Math.hypot(P.pos.x - t.x, P.pos.z - t.z); if (d < bd && Math.abs(P.pos.x - t.x) < BR.TW / 2 + 0.6 && Math.abs(P.pos.z - t.z) < BR.TD / 2 + 0.6) { bd = d; best = { t, r, c }; } }));
     if (best && !best.t.solid) {
       const { t, r, c } = best;
       if (!BR.on) breakTile(t);
@@ -4613,15 +4618,15 @@ function updateBridge(dt) {
   }
   if (!BR.on) return;
   // reached the finish tower
-  if (onTop && P.pos.z > BR.Z + 20 && Math.abs(P.pos.x - BR.X) < 9) {
+  if (onTop && P.pos.z > BR.GOAL && Math.abs(P.pos.x - BR.X) < BR.HALF) {
     if (BR.cur >= BR.ROWS) {
-      leaveBridge(false, true);
+      leaveBridge(false, true); BR.showT = 4;
       addPoints(5000, P.pos.clone().setY(P.pos.y + 3), 'KROKODILLEBROEN!', true); G.coins += 100;
       for (let i = 0; i < 4; i++) burst(P.pos.clone().add(new V3(rr(-4, 4), rr(3, 7), rr(-4, 4))), pick([0xffd23f, 0xff4081, 0x40c4ff, 0x69f0ae]), 30, 12);
       startKing('DU KOM OVER KROKODILLEBROEN!'); save();
     } else {
       msg('🙅 Du må svare riktig på alle 10 radene! Tilbake til start.', '#ff8080'); sfx('wrong');
-      P.pos.set(BR.X, H + 0.05, BR.Z - 24); P.vel.set(0, 0, 0); camYaw = 0;
+      P.pos.set(BR.X, H + 0.05, BR.START - 5); P.vel.set(0, 0, 0); camYaw = 0;
     }
     return;
   }
@@ -4633,7 +4638,7 @@ function updateBridge(dt) {
     msg('🐊💦 PLASK! Du falt ned til krokodillene og haiene – men ble teleportert til parken i siste liten!', '#80d8ff');
     return;
   }
-  if (Math.hypot(P.pos.x - BR.X, P.pos.z - BR.Z) > 60) leaveBridge(false);
+  if (Math.hypot(P.pos.x - BR.X, P.pos.z - BR.Z) > 120) { leaveBridge(false); P.pos.set(0, 0.3, -14); P.vel.set(0, 0, 0); }
 }
 function bridgeHint() {
   if (!BR.on) return '';
@@ -4827,7 +4832,7 @@ function update(dt) {
   const cb = $('combo');
   if (P.combo >= 1 && !P.grounded) { cb.style.display = 'block'; cb.textContent = `🕸️ Svingkombo x${P.combo + 1}`; } else cb.style.display = 'none';
   if (uf % 6 === 0) interact = findInteract();
-  $('hint').style.display = interact ? 'block' : 'none';
+  $('hint').style.display = interact && interact.hint ? 'block' : 'none';
   if (interact) $('hint').textContent = interact.hint;
   if (MG) { $('hint').style.display = 'block'; $('hint').textContent = mgHint(); }
   else if (BR.on && !interact) { $('hint').style.display = 'block'; $('hint').textContent = bridgeHint(); }
