@@ -224,7 +224,7 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
     <div style="font-size:17px;font-weight:700;margin:2px 0 6px;opacity:.95">Laget av Viljar Hatlevoll Heggestad</div>
     <p>Cappy the Capybara har en tunge som kan strekke seg <b>uendelig langt</b>!<br>
     Løs mattestykker 🧮 for mynter, superkrefter og premier. <b>Tre riktige på rad = premiekiste!</b><br>
-    Treff en boss, og løs 5 stykker for å ta den. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🐊 Finn den <b>blå politiboksen</b> i hjørnet av byen og kom deg over <b>krokodillebroen</b> – da får du KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
+    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🐊 Finn den <b>blå politiboksen</b> i hjørnet av byen og kom deg over <b>krokodillebroen</b> – da får du KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
       <div><b>Nivå:</b><button class="opt" data-level="1">1</button><button class="opt" data-level="2">2</button><button class="opt" data-level="3">3</button> <span id="levelDesc" style="font-size:13px"></span></div>
@@ -2205,51 +2205,65 @@ function breakEgg(eg) {
   burst(p, 0xffffff, 18, 7); burst(p, 0xffc107, 12, 5);
   popup('🥚 KNUST!', p.clone().setY(p.y + 2), '#fff', 28);
   const pg = bosses.find(b => b.kind === 'pigeon'); if (pg && pg.alive) msg('🐦 Due-Dronninga: «MINE EGG!! Kurrrr!»', '#ff8080');
-  if (G.settings.math) askMath('🥚 Egget sprakk! Løs for å få DUEVINGER 🪽', { coins: coinBase(), more: true, reward: '🪽 Duevinger!', onCorrect: () => equipCap('vinger', 60) });
-  else equipCap('vinger');
+  equipCap('vinger', 90);
 }
+// the eggs are locked (a shimmering shield) while Due-Dronninga is alive – knock her out and they can be smashed
+let nestLockMsgT = 0;
+const eggShield = new THREE.Mesh(new THREE.SphereGeometry(4.2, 24, 14), new THREE.MeshBasicMaterial({ color: 0x80d8ff, transparent: true, opacity: 0.15, depthWrite: false, side: THREE.DoubleSide }));
+eggShield.position.copy(NEST_POS).setY(NEST_POS.y + 1.4); eggShield.scale.y = 0.6; scene.add(eggShield);
 function updateNest(dt) {
   const c = tmpV.copy(P.pos).setY(P.pos.y + 1);
+  const pg = bosses.find(b => b.kind === 'pigeon'), locked = pg && pg.alive;
+  if (eggShield.visible !== locked && !locked) msg('🥚🔓 Due-Dronninga er slått ut – nå kan du knuse eggene og få 🪽 DUEVINGER!', '#7dff9b');
+  eggShield.visible = locked; if (locked) { eggShield.material.opacity = 0.12 + 0.06 * Math.sin(time * 3); eggShield.rotation.y += dt * 0.4; }
   for (const eg of nestEggs) {
     if (!eg.alive) { if ((eg.t -= dt) <= 0) { eg.alive = true; eg.mesh.visible = true; } continue; }
     eg.mesh.rotation.z = Math.sin(time * 3 + eg.mesh.position.x) * 0.08;
     const d = c.distanceTo(eg.mesh.position);
-    if (d < 2.4 * Math.max(1, P.scale) || (P.whipT > 0.25 && d < 7)) { breakEgg(eg); break; }
-    for (const e of entities) if (e.state === 'flying' && e.thrown && e.mesh.position.distanceTo(eg.mesh.position) < 2.2) { breakEgg(eg); break; }
+    const hit = d < 2.4 * Math.max(1, P.scale) || (P.whipT > 0.25 && d < 7) || entities.some(e => e.state === 'flying' && e.thrown && e.mesh.position.distanceTo(eg.mesh.position) < 2.2);
+    if (!hit) continue;
+    if (locked) { if (time > nestLockMsgT) { nestLockMsgT = time + 4; popup('🔒 Låst!', eg.mesh.position.clone().setY(eg.mesh.position.y + 2.5), '#80d8ff', 26); msg('🔒 Eggene er beskyttet – slå ut Due-Dronninga først!', '#80d8ff'); } continue; }
+    breakEgg(eg); break;
   }
 }
 
 function stunBoss(B, t) {
   B.state = 'stun'; B.stateT = Math.max(B.stateT, t); B.tele.visible = false; B.stars.visible = true;
 }
-const BOSS_Q = 5;
+// math mode: throw things at the boss until it is knocked out (no math in between) – then 3 questions in a row finish it off.
+// A wrong answer = the boss gets health back and wakes up. No skip button: the right answer is shown when you answer wrong.
+const BOSS_FINISH = 3, BOSS_HEAL = 0.4;
+function bossFinisher(B) {
+  if (!B.alive || gameOverOn) return;
+  if (mathOpen) { setTimeout(() => bossFinisher(B), 400); return; }
+  B.finishing = true; stunBoss(B, 999);
+  askMath(`👹 ${B.name} er slått ut! Løs ${BOSS_FINISH} på rad for å ta den – stykke ${B.fin + 1}/${BOSS_FINISH}`, {
+    coins: coinBase(), noSkip: true,
+    onCorrect: () => {
+      B.fin++; B.flash = 1; popup(`💥 ${B.fin}/${BOSS_FINISH}`, B.center.clone().setY(B.center.y + 6), '#ff4d6d', 36); shockwave(B.center.clone());
+      if (B.fin >= BOSS_FINISH) { B.finishing = false; killBoss(B); if (MQ) MQ.prize = true; }
+      else if (MQ) MQ.next = () => bossFinisher(B);
+    },
+    onWrong: () => {
+      B.finishing = false; B.fin = 0; B.hp = Math.round(B.maxHp * BOSS_HEAL); B.enraged = false;
+      stunBoss(B, 2); B.stateT = 2; msg(`😈 ${B.name}: «Ha-ha! Feil svar – jeg fikk liv igjen!»`, '#ff8080');
+    },
+  });
+}
 function hitBoss(B, dmg, at, stun = 0) {
-  if (!B.alive) return;
+  if (!B.alive || B.finishing) return;
   if (B.super) { hitSuper(B, dmg, at); return; }
-  if (G.settings.math) {   // math mode: every hit pauses for a question – 5 right answers takes the boss
-    B.hits = B.hits || 0; B.flash = 1; burst(at, 0xff4d6d, 12, 10); sfx('hit', 0.08);
-    stunBoss(B, Math.max(stun, 1.5));
-    if (mathOpen || gameOverOn || (B.mathCD || 0) > 0) return;
-    B.mathCD = 1.2;
-    askMath(`👹 Treff! Løs for å skade ${B.name} (${B.hits}/${BOSS_Q})`, {
-      coins: coinBase(),
-      onCorrect: () => {
-        B.hits++; B.hp = Math.round(B.maxHp * (1 - B.hits / BOSS_Q)); B.flash = 1;
-        popup(`💥 ${B.hits}/${BOSS_Q}`, B.center.clone().setY(B.center.y + 6), '#ff4d6d', 36); shockwave(B.center.clone());
-        if (B.hits >= BOSS_Q) { killBoss(B); if (MQ) MQ.prize = true; } else stunBoss(B, 3);
-      },
-      onWrong: () => { B.mathCD = 3; msg(`😈 ${B.name}: «Ha-ha! Feil svar!»`, '#ff8080'); },
-      onSkip: () => { B.mathCD = 3; },
-    });
-    return;
-  }
   const vul = B.state === 'stun' || B.state === 'recover';
   dmg = Math.round(dmg * (vul ? 1.5 : 1));
   B.hp -= dmg; B.flash = 1; sfx('hit', 0.08);
   popup('-' + dmg + (vul ? '!' : ''), at.clone().setY(at.y + 2), '#ff4d6d', vul ? 34 : 28);
   burst(at, 0xff4d6d, 12, 10);
   addPoints(dmg, null, '');
-  if (B.hp <= 0) { killBoss(B); return; }
+  if (B.hp <= 0) {
+    if (G.settings.math) { B.hp = 0; B.fin = 0; popup('KNOCKOUT! 💫', B.center.clone().setY(B.center.y + 6), '#ffeb3b', 36); sfx('stun'); bossFinisher(B); }
+    else killBoss(B);
+    return;
+  }
   if (stun > 0) {
     B.state = 'stun'; B.stateT = Math.max(B.stateT, stun); B.tele.visible = false; B.stars.visible = true;
     popup('SVIMMEL! 💫', B.center.clone().setY(B.center.y + 6), '#ffeb3b', 32); sfx('stun');
@@ -2258,7 +2272,7 @@ function hitBoss(B, dmg, at, stun = 0) {
 }
 function killBoss(B) {
   B.alive = false; B.deathT = 0; B.respawnT = 150; B.beacon.visible = false; B.tele.visible = false; B.stars.visible = false;
-  G.bossesDown++; G.run.bosses++; B.hits = 0;
+  G.bossesDown++; G.run.bosses++; B.fin = 0; B.finishing = false;
   addPoints(2000 + 500 * (B.level - 1), B.center.clone().setY(B.center.y + 4), 'BOSS BESEIRET!', true);
   sfx('win'); burst(B.center, 0xffd23f, 60, 25, 2); shockwave(B.center.clone(), 0xffd23f);
   spawnPickup(pick(capKinds()), new V3(B.home.x + 8, B.top + 1.5, B.home.z), false);
@@ -2389,7 +2403,7 @@ function updateBosses(dt) {
       return;
     }
     const st = shown.state === 'stun' ? ' 💫 SVIMMEL' : shown.state === 'recover' ? ' 😮‍💨 sliten – slå nå!' : shown.enraged ? ' 😡' : '';
-    $('bossname').textContent = `👹 ${shown.name} (nivå ${shown.level})${st}${G.settings.math ? ` · 🧮 ${shown.hits || 0}/${BOSS_Q}` : ''}`;
+    $('bossname').textContent = `👹 ${shown.name} (nivå ${shown.level})${shown.finishing ? ' 💫 SLÅTT UT – løs 3 stykker!' : st}`;
     $('bosshp').style.width = (100 * Math.max(0, shown.hp) / shown.maxHp) + '%';
   } else $('bossbar').classList.add('hidden');
 }
@@ -2558,7 +2572,7 @@ function askMath(title, opts) {
   $('mQ').innerHTML = `${MQ.q.text} = <span id="mA">?</span>`;
   $('mFb').textContent = ''; $('mFb').style.color = '#fff';
   $('mPrize').classList.add('hidden');
-  $('mCont').classList.add('hidden'); $('mMore').classList.add('hidden'); $('mSkip').classList.remove('hidden');
+  $('mCont').classList.add('hidden'); $('mMore').classList.add('hidden'); $('mSkip').classList.toggle('hidden', !!opts.noSkip);
   $('math').classList.remove('hidden');
 }
 function mathInput(ch) {
@@ -2635,6 +2649,8 @@ function choosePrize(i) {
 }
 function closeMath(skipped) {
   if (MQ && MQ.prizeOpen) return;
+  if (MQ && MQ.done && MQ.next) { const n = MQ.next; MQ = null; mathOpen = false; n(); return; }   // a chain of questions (boss finisher)
+  if (MQ && MQ.noSkip && !MQ.done) return;   // no skipping: have a go, the right answer shows if you get it wrong
   if (MQ && skipped && !MQ.done && MQ.onSkip) MQ.onSkip();
   MQ = null; mathOpen = false; $('math').classList.add('hidden');
   resumeAfterOverlay();
@@ -4686,13 +4702,6 @@ function hitSuper(B, dmg, at) {
       SB.shieldMsgT = time + 5;
       msg(room && HAS_SERVER ? `🛡️ Skjoldet holder! Dere må være minst ${SUPER_NEED} i arenaen samtidig – hent en klassekamerat!` : '🛡️ Super-bossen kan bare tas av flere sammen! Bli med i et klasserom (på startskjermen) og kom hit sammen.', '#80d8ff');
     }
-    return;
-  }
-  if (G.settings.math) {
-    B.flash = 1; burst(at, 0xe040fb, 12, 10); sfx('hit', 0.08);
-    if (mathOpen || gameOverOn || B.mathCD > 0) return;
-    B.mathCD = 1.2;
-    askMath(`⚔️ Treff på ${B.name}! Løs for å gjøre 150 i skade – for hele klassen`, { coins: coinBase(), onCorrect: () => superDmg(B, 150, B.center.clone()), onWrong: () => { B.mathCD = 3; }, onSkip: () => { B.mathCD = 3; } });
     return;
   }
   superDmg(B, Math.round(dmg), at);
