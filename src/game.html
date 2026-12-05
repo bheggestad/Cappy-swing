@@ -3997,7 +3997,7 @@ const darts = [];
   });
   scene.add(mergedMesh(p));
   const board = makeLabel(1024, 192, 16, 3); board.sprite.position.set(C.x, 13.2, C.z + 13.5); scene.add(board.sprite); board.set('🏀 BASKET-MATTE', '#e65100');
-  const sign = textSprite('🏀 Stå her og trykk R', '#1565c0', '#fff'); sign.scale.set(5, 1.25, 1); sign.position.set(C.x, 3.2, C.z - 8); scene.add(sign);
+  const sign = textSprite('🏀 Stå her', '#1565c0', '#fff'); sign.scale.set(5, 1.25, 1); sign.position.set(C.x, 3.2, C.z - 8); scene.add(sign);
   MINI_SITES.push({ kind: 'basket', center: C, pad: new V3(C.x, 0.3, C.z - 8), items: hoops, board, sign });
 }
 {
@@ -4019,7 +4019,7 @@ const darts = [];
     targets.push({ c: g.position, base: C.x + dx, g, lab, ph: i * 2.1 });
   });
   const board = makeLabel(1024, 192, 16, 3); board.sprite.position.set(C.x, 10.5, C.z + 14.4); scene.add(board.sprite); board.set('🎯 NERF-MATTE', '#2e7d32');
-  const sign = textSprite('🎯 Stå her og trykk R', '#2e7d32', '#fff'); sign.scale.set(5, 1.25, 1); sign.position.set(C.x, 3.2, C.z - 12); scene.add(sign);
+  const sign = textSprite('🎯 Stå her', '#2e7d32', '#fff'); sign.scale.set(5, 1.25, 1); sign.position.set(C.x, 3.2, C.z - 12); scene.add(sign);
   MINI_SITES.push({ kind: 'nerf', center: C, pad: new V3(C.x, 0.3, C.z - 12), items: targets, board, sign });
 }
 let MG = null;   // the minigame you are playing right now
