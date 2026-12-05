@@ -434,6 +434,15 @@ function textSprite(text, bg, fg, w = 256, h = 64, font = 'bold 40px Segoe UI, s
   const t = canvasTex(w, h, (g) => { g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(2, 2, w - 4, h - 4, 14) : g.rect(2, 2, w - 4, h - 4); g.fill(); g.fillStyle = fg; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, h / 2 + 2); }, false);
   return new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
 }
+// signs on buildings must not turn towards the camera (then they swing into the wall): swap the sprite for a flat board.
+// ry = which way the front faces (0 = +z, PI = -z, -PI/2 = -x, PI/2 = +x)
+const PLANE1 = new THREE.PlaneGeometry(1, 1);
+function fixSign(s, ry, pos) {
+  const m = new THREE.Mesh(PLANE1, new THREE.MeshBasicMaterial({ map: s.material.map, transparent: true, alphaTest: 0.05, side: THREE.DoubleSide }));
+  m.position.copy(pos || s.position); m.scale.copy(s.scale); m.rotation.y = ry;
+  if (s.parent) { s.parent.add(m); s.parent.remove(s); }
+  return m;
+}
 
 // ---------------------------------------------------------------- generic merged models (vertex colors)
 const BOX = new THREE.BoxGeometry(1, 1, 1);
@@ -2047,7 +2056,7 @@ const CAGE_POS = new V3(14, 0.3, 14), CAGEABLE = { bigfoot: 1, raner: 1 };
   const m = mergedMesh(p); m.position.copy(CAGE_POS); scene.add(m);
   const s = textSprite('🔒 BURET', '#37474f', '#ffe14d'); s.scale.set(5, 1.25, 1); s.position.set(CAGE_POS.x, 6.4, CAGE_POS.z); scene.add(s);
   addAABB(CAGE_POS.x - 3.8, CAGE_POS.x + 3.8, 0, 4.8, CAGE_POS.z - 3.8, CAGE_POS.z + 3.8);
-  const bank = textSprite('🏦 BANK', '#0d47a1', '#ffe14d'); bank.scale.set(9, 2.25, 1); bank.position.set(CELL - 24.6, 10, 0); scene.add(bank);
+  const bank = textSprite('🏦 BANK', '#0d47a1', '#ffe14d'); bank.scale.set(9, 2.25, 1); bank.position.set(CELL - 24.6, 10, 0); scene.add(bank); fixSign(bank, -PI / 2);
 }
 function cageEntity(e) {
   if (P.held === e) P.held = null;
@@ -4061,7 +4070,7 @@ const darts = [];
     hoops.push({ c: new V3(x, 6.4, z), lab, net });
   });
   scene.add(mergedMesh(p));
-  const board = makeLabel(1024, 192, 16, 3); board.sprite.position.set(C.x, 13.2, C.z + 13.5); scene.add(board.sprite); board.set('🏀 BASKET-MATTE', '#e65100');
+  const board = makeLabel(1024, 192, 16, 3); board.sprite.position.set(C.x, 13.2, C.z + 13.5); scene.add(board.sprite); board.sprite = fixSign(board.sprite, PI); board.set('🏀 BASKET-MATTE', '#e65100');
   MINI_SITES.push({ kind: 'basket', title: '🏀 BASKET-MATTE', name: '🏀 Basket-matte', icon: '🏀', col: '#e65100', dotCol: '#ff9800', verb: 'Kast i riktig kurv', miss: 'kurv', btn: '🏀<span>Kast</span>', pitch: 0.28,
     start: '🏀 Kast ballen i kurven med RIKTIG svar! Sikt og klikk (eller ✋ / trykk på kurven)', center: C, pad: new V3(C.x, 0.3, C.z - 8), items: hoops, board });
 }
@@ -4083,7 +4092,7 @@ const darts = [];
     const lab = makeLabel(256, 128, 3.2, 1.6); lab.sprite.position.set(0, 2.6, 0); g.add(lab.sprite); lab.set('?', '#37474f');
     targets.push({ c: g.position, base: C.x + dx, g, lab, ph: i * 2.1 });
   });
-  const board = makeLabel(1024, 192, 16, 3); board.sprite.position.set(C.x, 10.5, C.z + 14.4); scene.add(board.sprite); board.set('🎯 NERF-MATTE', '#2e7d32');
+  const board = makeLabel(1024, 192, 16, 3); board.sprite.position.set(C.x, 10.5, C.z + 14.4); scene.add(board.sprite); board.sprite = fixSign(board.sprite, PI); board.set('🎯 NERF-MATTE', '#2e7d32');
   MINI_SITES.push({ kind: 'nerf', title: '🎯 NERF-MATTE', name: '🎯 Nerf-matte', icon: '🎯', col: '#2e7d32', dotCol: '#29b6f6', verb: 'Skyt riktig blink', miss: 'blink', btn: '🔫<span>Skyt</span>', pitch: 0.1,
     start: '🎯 Skyt på blinken med RIKTIG svar! Sikt og klikk (eller 🔫 / trykk på blinken)', center: C, pad: new V3(C.x, 0.3, C.z - 12), items: targets, board });
 }
@@ -4107,13 +4116,13 @@ function buildHouse(cx, cz, title, wallCol, roofCol) {
   addAABB(cx - DW, cx + DW, DH, H, z0 - T / 2, z0 + T / 2);
   addAABB(cx - W - 0.6, cx + W + 0.6, H, H + 0.6, z0 - 0.6, z1 + 0.6);
   // the blinking sign over the door: a lit board with chasing bulbs around it
-  const sign = makeLabel(768, 160, 12, 2.5); sign.sprite.position.set(cx, DH + 2.2, z0 - 1.2); scene.add(sign.sprite); sign.set(title, '#b71c1c', '#ffeb3b');
+  const sign = makeLabel(768, 160, 12, 2.5); scene.add(sign.sprite); sign.sprite = fixSign(sign.sprite, PI, new V3(cx, DH + 2.2, z0 - 0.45)); sign.set(title, '#b71c1c', '#ffeb3b');
   const bulbA = new THREE.MeshBasicMaterial({ color: 0xffeb3b }), bulbB = new THREE.MeshBasicMaterial({ color: 0xffeb3b }), bg = new THREE.SphereGeometry(0.17, 8, 6);
   let k = 0;
   const bulb = (x, y) => { const b = new THREE.Mesh(bg, k++ % 2 ? bulbA : bulbB); b.position.set(x, y, z0 - 0.5); scene.add(b); };
   for (let x = -DW - 0.15; x <= DW + 0.16; x += 0.8) bulb(cx + x, DH + 0.5);
   for (let y = 0.6; y < DH; y += 0.8) { bulb(cx - DW - 0.5, y); bulb(cx + DW + 0.5, y); }
-  const arrow = textSprite('⬇ INNGANG ⬇', '#ffeb3b', '#b71c1c'); arrow.scale.set(4, 1, 1); arrow.position.set(cx, DH - 1, z0 - 0.9); scene.add(arrow);
+  let arrow = textSprite('⬇ INNGANG ⬇', '#ffeb3b', '#b71c1c'); arrow.scale.set(4, 1, 1); scene.add(arrow); arrow = fixSign(arrow, PI, new V3(cx, DH - 1, z0 - 0.45));
   blinkers.push({ sign: sign.sprite, arrow, bulbA, bulbB });
   return { z0, z1, H };
 }
@@ -4143,7 +4152,7 @@ const moleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 
     g.position.set(x, 1.3 - 1.4, tz); scene.add(g);
     moles.push({ c: new V3(x, 1.8, tz), g, lab, up: 0, want: 0, timer: rr(0.3, 2), base: 1.3, bonk: 0 });
   });
-  const board = makeLabel(1024, 192, 14, 2.6); board.sprite.position.set(C.x, 8, C.z + 10); scene.add(board.sprite); board.set('🔨 MULDVARP-MATTE', '#4e342e');
+  const board = makeLabel(1024, 192, 14, 2.6); scene.add(board.sprite); board.sprite = fixSign(board.sprite, PI, new V3(C.x, 7.5, C.z + 11.55)); board.set('🔨 MULDVARP-MATTE', '#4e342e');
   MINI_SITES.push({ kind: 'mole', indoor: true, title: '🔨 MULDVARP-MATTE', name: '🔨 Muldvarp-matte', icon: '🔨', col: '#4e342e', dotCol: '#ff7043', verb: 'Slå muldvarpen med riktig svar med tunga', miss: 'muldvarp', btn: '👅<span>Slå</span>', pitch: 0.05, radius: 20,
     start: '🔨 Slå muldvarpen med RIKTIG svar! Sikt og klikk når den titter opp (eller trykk på den)', center: C, pad: new V3(C.x, 0.3, C.z - 4), items: moles, board });
 }
@@ -4160,7 +4169,7 @@ const moleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 
     const x = C.x - 9 + i * 6; g.position.set(x, 2 + i * 2, C.z + 6); scene.add(g);
     balloons.push({ c: g.position, g, lab, x0: x, spd: rr(1.0, 1.5), ph: rr(0, 6), popped: false });
   }
-  const board = makeLabel(1024, 192, 14, 2.6); board.sprite.position.set(C.x, 8.6, C.z + 10.5); scene.add(board.sprite); board.set('🎈 BALLONG-MATTE', '#4527a0');
+  const board = makeLabel(1024, 192, 14, 2.6); scene.add(board.sprite); board.sprite = fixSign(board.sprite, PI, new V3(C.x, 8.2, C.z + 11.55)); board.set('🎈 BALLONG-MATTE', '#4527a0');
   MINI_SITES.push({ kind: 'balloon', indoor: true, title: '🎈 BALLONG-MATTE', name: '🎈 Ballong-matte', icon: '🎈', col: '#4527a0', dotCol: '#ec407a', verb: 'Sprekk ballongen med riktig svar med tunga', miss: 'ballong', btn: '👅<span>Sprekk</span>', pitch: 0.3, radius: 20,
     start: '🎈 Sprekk ballongen med RIKTIG svar før den når taket! Sikt og klikk (eller trykk på den)', center: C, pad: new V3(C.x, 0.3, C.z - 4), items: balloons, board });
 }
@@ -4465,7 +4474,7 @@ const BR = BRIDGE;
     const m = i % 2 ? shark() : croc(); m.position.set(X, 0.75, Z); scene.add(m);
     BR.beasts.push({ m, a: rr(0, PI * 2), r: rr(6, 16), sp: (i % 2 ? 0.35 : 0.18) * (Math.random() < 0.5 ? -1 : 1), cz: rr(-8, 8), shark: !!(i % 2), snap: 0 });
   }
-  const warn = textSprite('🐊 FARE! KROKODILLER OG HAIER 🦈', '#b71c1c', '#fff', 512, 64, 'bold 30px Segoe UI, sans-serif'); warn.scale.set(12, 1.5, 1); warn.position.set(X, 4, Z - 19.5); scene.add(warn);
+  const warn = textSprite('🐊 FARE! KROKODILLER OG HAIER 🦈', '#b71c1c', '#fff', 512, 64, 'bold 30px Segoe UI, sans-serif'); warn.scale.set(12, 1.5, 1); warn.position.set(X + 25.05, 2.2, Z); scene.add(warn); fixSign(warn, PI / 2);
   // the glass plates
   const tileGeo = new THREE.BoxGeometry(2.6, 0.3, 2.4);
   BR.glass = new THREE.MeshStandardMaterial({ color: 0xb3e5fc, roughness: 0.05, metalness: 0.2, transparent: true, opacity: 0.55 });
@@ -4480,7 +4489,7 @@ const BR = BRIDGE;
     BR.rows.push(row);
   }
   for (let c = 0; c < 3; c++) { const l = makeLabel(256, 128, 2.4, 1.2); scene.add(l.sprite); l.sprite.visible = false; BR.labels.push(l); }
-  BR.board = makeLabel(1024, 192, 16, 3); BR.board.sprite.position.set(X, H + 7, Z + 24); scene.add(BR.board.sprite); BR.board.set('🐊 KROKODILLEBROEN', '#0d47a1');
+  BR.board = makeLabel(1024, 192, 16, 3); BR.board.sprite.position.set(X, H + 7, Z + 24); scene.add(BR.board.sprite); BR.board.sprite = fixSign(BR.board.sprite, PI); BR.board.set('🐊 KROKODILLEBROEN', '#0d47a1');
   const flag = mergedMesh([part(CYL, 0xeeeeee, X, H + 2.5, Z + 26, 0.1, 5, 0.1), part(BOX, 0xffd23f, X + 1, H + 4.4, Z + 26, 2, 1.2, 0.05)]); scene.add(flag);
   const goal = textSprite('👑 MÅL', '#ffd23f', '#4a148c'); goal.scale.set(4, 1, 1); goal.position.set(X, H + 2, Z + 22); scene.add(goal);
   // blue police boxes: one on the ground (in), one on the start tower (back down)
@@ -4490,7 +4499,7 @@ const BR = BRIDGE;
     for (const s of [-1, 1]) for (const yy of [1.2, 1.9, 2.5]) p.push(part(BOX, yy > 2.4 ? 0xe3f2fd : 0x1a3f9e, x + s * 0.42, y + yy, z - 0.97, 0.6, 0.45, 0.04));
     scene.add(mergedMesh(p));
     const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 0.45, 10), lampMat); lamp.position.set(x, y + 3.92, z); scene.add(lamp);
-    const s = textSprite('POLITI', '#111', '#fff'); s.scale.set(1.5, 0.38, 1); s.position.set(x, y + 2.95, z - 1.05); scene.add(s);
+    const s = textSprite('POLITI', '#111', '#fff'); s.scale.set(1.5, 0.38, 1); s.position.set(x, y + 2.95, z - 1.0); scene.add(s); fixSign(s, PI);
     const big = textSprite(up ? '🚓 Ned igjen' : '🚓 Krokodillebroen', '#1565c0', '#fff', 384, 64, 'bold 34px Segoe UI, sans-serif'); big.scale.set(6, 1, 1); big.position.set(x, y + 5, z); scene.add(big);
     addAABB(x - 0.95, x + 0.95, y, y + 3.4, z - 0.95, z + 0.95);
     BR.boxes.push({ pos: new V3(x, y, z - 1.6), up, lamp });
