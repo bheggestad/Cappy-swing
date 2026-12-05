@@ -96,6 +96,9 @@
   .hsbox table { border-collapse: collapse; width: 100%; }
   .hsbox td { padding: 1px 6px; }
   .hsbox h3 { margin: 2px 0 4px; font-size: 17px; text-align: center; }
+  .hscol { display: inline-block; vertical-align: top; min-width: 270px; margin: 0 6px; }
+  .hstoday { margin-top: 8px; font-size: 13px; }
+  .hstoday h3 { font-size: 15px; }
   input { font: inherit; font-size: 18px; padding: 6px 10px; border-radius: 10px; border: none; pointer-events: auto; user-select: text; -webkit-user-select: text; }
   body.freemouse canvas { cursor: crosshair; }
   /* touch controls */
@@ -3465,16 +3468,24 @@ function hsTable(title, list, max) {
   list.slice(0, max).forEach((e, i) => {
     const tr = document.createElement('tr');
     if (lastEntry && e.id === lastEntry.id) { tr.style.color = '#ffe14d'; tr.style.fontWeight = '800'; }
-    for (const v of [['🥇', '🥈', '🥉'][i] || (i + 1) + '.', e.name, `⭐ ${e.pts}`, `🧮 ${e.right}`, e.lvl ? `nivå ${e.lvl}` : 'fri lek']) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
+    for (const v of [['🥇', '🥈', '🥉'][i] || (i + 1) + '.', e.name, `⭐ ${e.pts}`, `🧮 ${e.right || 0} løst`]) { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); }
     t.appendChild(tr);
   });
   box.appendChild(t); return box;
 }
+// one column: the big list (top 10) with today's best (top 3) underneath
+function hsCol(title, all, todayTitle, today) {
+  const c = document.createElement('div'); c.className = 'hscol';
+  c.appendChild(hsTable(title, all, 10));
+  const d = hsTable(todayTitle, today, 3); d.className = 'hstoday'; c.appendChild(d);
+  return c;
+}
 function renderHS(el) {
   el.innerHTML = '';
   const g = globalHS, loc = localHS(), td = todayStr();
-  el.appendChild(hsTable(room ? `📅 Dagens topp 3 – klasse ${room}` : '📅 Dagens topp 3', HAS_SERVER ? g && g.today : loc.filter(e => e.date === td), 3));
-  el.appendChild(hsTable(room ? `🏆 Highscore – klasse ${room}` : HAS_SERVER ? '🏆 Highscore – alle' : '🏆 Highscore', HAS_SERVER ? g && g.all : loc, 10));
+  if (!HAS_SERVER) { el.appendChild(hsCol('🏆 Dine beste', loc, '📅 Dagens beste', loc.filter(e => e.date === td))); return; }
+  el.appendChild(hsCol('🌍 Best i hele verden', g && g.all, '📅 Dagens beste i verden', g && g.today));
+  if (room) el.appendChild(hsCol(`🏫 Klassens beste (${room})`, g && (g.rAll || []), '📅 Dagens beste i klassen', g && (g.rToday || [])));
 }
 const normHS = l => Array.isArray(l) ? { all: l, today: l.filter(e => e.date === todayStr()) } : (l || { all: [], today: [] });
 function loadGlobalHS(cb) { if (!HAS_SERVER) return; server('getScores', [room], l => { globalHS = normHS(l); cb && cb(); }); }
@@ -3489,7 +3500,7 @@ function submitGlobal(e) {
 // a finished run goes on the list: locally right away, and to the class list when running in Apps Script
 function recordRun(r, name) {
   if (!r || r.pts <= 0) return null;
-  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: cleanName(name) || 'Cappy', pts: Math.round(r.pts), right: r.right, bosses: r.bosses, lvl: G.settings.math ? G.settings.level : 0, date: todayStr(), room };
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: cleanName(name) || 'Cappy', pts: Math.round(r.pts), right: r.right, bosses: r.bosses, date: todayStr(), room };
   const l = localHS(); l.push(e); l.sort((a, b) => b.pts - a.pts);
   try { localStorage.setItem('cappyHigh', JSON.stringify(l.filter((x, i) => i < 30 || x.date === e.date).slice(0, 200))); } catch (err) { }
   if (HAS_SERVER) { G.pendingHS = e; save(); submitGlobal(e); }

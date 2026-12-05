@@ -69,7 +69,7 @@ function include(name) {
 
 // ---------------- highscore ----------------
 // 'scores' = beste noensinne (maks 50), 'dag_ÅÅÅÅ-MM-DD' = dagens liste (gamle dager slettes automatisk).
-// Klasserom har egne lister: 'scores_KODE' og 'dag_KODE_ÅÅÅÅ-MM-DD'.
+// Klasserom har i tillegg egne lister: 'scores_KODE' og 'dag_KODE_ÅÅÅÅ-MM-DD' (runder i et klasserom havner på begge).
 function hentListe_(key) {
   try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(key || 'scores') || '[]'); } catch (e) { return []; }
 }
@@ -86,9 +86,13 @@ function nokler_(rom, dato) {
   return rom ? { all: 'scores_' + rom, dag: 'dag_' + rom + '_' + dato } : { all: 'scores', dag: 'dag_' + dato };
 }
 
+// all/today = hele verden. rAll/rToday = klasserommet (bare når et klasserom er valgt).
 function getScores(rom) {
-  const k = nokler_(romKode_(rom), idag_());
-  return { all: hentListe_(k.all).slice(0, 10), today: hentListe_(k.dag).slice(0, 3) };
+  rom = romKode_(rom);
+  const dato = idag_(), v = nokler_('', dato);
+  const svar = { all: hentListe_(v.all).slice(0, 10), today: hentListe_(v.dag).slice(0, 3) };
+  if (rom) { const k = nokler_(rom, dato); svar.rAll = hentListe_(k.all).slice(0, 10); svar.rToday = hentListe_(k.dag).slice(0, 3); }
+  return svar;
 }
 
 function leggTil_(key, entry, maks) {
@@ -110,12 +114,17 @@ function submitScore(e) {
       pts: Math.max(0, Math.min(100000000, Math.floor(Number(e && e.pts) || 0))),
       right: Math.max(0, Math.min(100000, Math.floor(Number(e && e.right) || 0))),
       bosses: Math.max(0, Math.min(1000, Math.floor(Number(e && e.bosses) || 0))),
-      lvl: Math.max(0, Math.min(3, Math.floor(Number(e && e.lvl) || 0))),
       date: idag_(),
     };
-    const k = nokler_(rom, entry.date);
-    leggTil_(k.all, entry, MAKS_SCORES);
-    leggTil_(k.dag, entry, 30);
+    // alle runder havner på verdenslista, og i tillegg på klasselista hvis et klasserom er valgt
+    const v = nokler_('', entry.date);
+    leggTil_(v.all, entry, MAKS_SCORES);
+    leggTil_(v.dag, entry, 30);
+    if (rom) {
+      const k = nokler_(rom, entry.date);
+      leggTil_(k.all, entry, MAKS_SCORES);
+      leggTil_(k.dag, entry, 30);
+    }
     const props = PropertiesService.getScriptProperties();
     props.getKeys().forEach(key => { if (key.indexOf('dag_') === 0 && key.slice(-10) !== entry.date) props.deleteProperty(key); });
     return getScores(rom);
