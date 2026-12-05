@@ -215,7 +215,7 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
     <div style="font-size:17px;font-weight:700;margin:2px 0 6px;opacity:.95">Laget av Viljar Hatlevoll Heggestad</div>
     <p>Cappy the Capybara har en tunge som kan strekke seg <b>uendelig langt</b>!<br>
     Løs mattestykker 🧮 for mynter, superkrefter og premier. <b>Tre riktige på rad = premiekiste!</b><br>
-    Treff en boss, og løs 5 stykker for å ta den. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt. 🐊 Finn den <b>blå politiboksen</b> i hjørnet av byen og kom deg over <b>krokodillebroen</b> – da får du KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
+    Treff en boss, og løs 5 stykker for å ta den. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🐊 Finn den <b>blå politiboksen</b> i hjørnet av byen og kom deg over <b>krokodillebroen</b> – da får du KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
       <div><b>Nivå:</b><button class="opt" data-level="1">1</button><button class="opt" data-level="2">2</button><button class="opt" data-level="3">3</button> <span id="levelDesc" style="font-size:13px"></span></div>
@@ -490,7 +490,7 @@ const BOSS_DEFS = [
 ];
 const isBossBlock = (bx, bz) => BOSS_DEFS.find(b => b.block[0] === bx && b.block[1] === bz);
 // open blocks: the super-boss arena and the two minigame parks
-const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '-4,-4': 'bro' };
+const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '-4,-4': 'bro', '1,1': 'kart' };
 const specialBlock = (bx, bz) => SPECIAL_BLOCKS[bx + ',' + bz];
 function genBlock(bx, bz) {
   const cx = bx * CELL, cz = bz * CELL, dist = Math.hypot(bx, bz);
@@ -2639,6 +2639,8 @@ function moreMath() {
 // ---------------------------------------------------------------- interactions (R / 🧮 button)
 let interact = null;
 function findInteract() {
+  if (KART.on) return { kind: 'kartstop', label: '🛑 Stopp', hint: '' };
+  if (Math.hypot(P.pos.x - KART.home.x, P.pos.z - KART.home.z) < 4.5 && P.pos.y < 4) return { kind: 'kart', label: '🏎️ Kjør', hint: `🏎️ Gokart-matte! Trykk ${KEY('R')} for å kjøre` };
   if (nearShop()) return { kind: 'shop', label: '🛒 Butikk', hint: IS_TOUCH ? '🛒 Trykk på Butikk-knappen' : '🛒 Trykk B eller R for å åpne Cappy Shop' };
   const c = tmpV.copy(P.pos).setY(P.pos.y + 1.2);
   let best = null, bd = 1e9;
@@ -2665,6 +2667,8 @@ function doInteract() {
   const it = interact; if (!it) return;
   if (it.kind === 'shop') { openShop(); return; }
   if (it.kind === 'mini') { startMini(it.g); interact = null; return; }
+  if (it.kind === 'kart') { startKart(); interact = null; return; }
+  if (it.kind === 'kartstop') { stopKart('🏎️ Du parkerte gokarten. Kom tilbake når du vil!'); interact = null; return; }
   if (it.kind === 'bro') { if (it.b.up) leaveBridge(true); else startBridge(); interact = null; return; }
   if (it.kind === 'food') {
     it.e.foodCD = time + 30; P.hp = Math.min(100, P.hp + 40); sfx('pick');
@@ -2788,7 +2792,7 @@ function autoAnchor() {
   return best && bs <= 70 ? best : null;
 }
 function startSwing(autoOnly = false) {
-  if (BR.on) { if (!autoOnly) { P.flick = { target: camera.position.clone().addScaledVector(camDir, 30), t: 0 }; sfx('miss'); } return; }   // no tongue-swinging over the crocodile bridge
+  if (BR.on || KART.on) { if (!autoOnly) { P.flick = { target: camera.position.clone().addScaledVector(camDir, 30), t: 0 }; sfx('miss'); } return; }   // no tongue-swinging over the crocodile bridge
   const o = camera.position, minT = o.distanceTo(P.pos) - 1;
   let hit = null;
   if (!autoOnly) { hit = rayBuildings(o, camDir, 2500); if (hit && hit.t < minT) hit = null; }
@@ -2881,7 +2885,7 @@ function deflectOrb(e) {
   popup('Retur!', e.mesh.position.clone(), '#c040ff');
 }
 function doFart() {
-  if (P.fartCD > 0 || BR.on) return;
+  if (P.fartCD > 0 || BR.on || KART.on) return;
   const beans = P.beanT > 0;
   P.fartCD = beans ? 0.45 : 1.3;
   const d = camDir.clone(); if (P.grounded) d.y = Math.max(d.y, 0.25); d.normalize();
@@ -3545,6 +3549,7 @@ function endRun(kind) {
   if (gameOverOn) return;
   gameOverOn = true; overKind = kind; lastRun = { ...G.run }; G.run = { pts: 0, right: 0, bosses: 0 }; lastEntry = null;
   if (BR.on) { leaveBridge(false); P.pos.set(0, 0.3, -14); P.vel.set(0, 0, 0); }
+  if (KART.on) stopKart();
   endSwing(false);
   if (kind === 'dead') {
     if (P.held) { recycle(P.held); P.held = null; }
@@ -3978,7 +3983,7 @@ function drawMinimap() {
   for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
     const boss = isBossBlock(bx, bz);
     const sp = specialBlock(bx, bz);
-    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'bro' ? '#1565c0' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
+    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
     mm.fillRect(bx * CELL - 30, bz * CELL - 30, 60, 60);
   }
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r * S, 0, PI * 2); mm.fill(); };
@@ -3995,6 +4000,7 @@ function drawMinimap() {
   for (const B of bosses) if (B.alive) dot(B.pos.x, B.pos.z, B.super ? 6 : 4, B.super ? '#e040fb' : '#ff2d55');
   for (const g of MINI_SITES) dot(g.pad.x, g.pad.z, 3.5, g.dotCol);
   dot(BRIDGE.boxes[0].pos.x, BRIDGE.boxes[0].pos.z, 4.5, '#2962ff');
+  dot(KART.home.x, KART.home.z, 3.5, '#ffd23f');
   for (const g of ghosts.values()) if (g.mesh.visible) dot(g.mesh.position.x, g.mesh.position.z, 2.6, '#7dff9b');
   mm.restore();
   mm.setTransform(1, 0, 0, 1, 0, 0);
@@ -4313,6 +4319,121 @@ function updateMini(dt) {
   ballMesh.position.copy(B.pos); ballMesh.rotation.x += dt * (B.held ? 0 : 8);
 }
 
+// ---------------------------------------------------------------- 🏎️ GOKART-MATTE: drive round a ring track and steer through the gate with the right answer
+// The kart drives by itself (↑ faster, ↓ slower); you steer left/right between three lanes. Each gate has a question, one answer per lane.
+const KART = { on: false, C: new V3(1 * CELL, 0.3, 1 * CELL), th: 0, r: 22, spd: 0, n: 0, right: 0, wrongs: 0, GATES: 10, LANES: [18.5, 22, 25.5], q: null, gates: [] };
+KART.TH0 = -PI / 2;
+{
+  const C = KART.C, p = [];
+  const ring = (r0, r1, col, y) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 72), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })); m.rotation.x = -PI / 2; m.position.set(C.x, y, C.z); m.receiveShadow = true; scene.add(m); };
+  ring(16.6, 27.4, 0x37373d, 0.34);
+  ring(0, 16.6, 0x5e9c45, 0.33);
+  ring(20.15, 20.35, 0xffffff, 0.35); ring(23.65, 23.85, 0xffffff, 0.35);
+  // red/white kerbs
+  for (let i = 0; i < 48; i++) { const a = i / 48 * PI * 2, col = i % 2 ? 0xffffff : 0xe53935; for (const r of [16.4, 27.6]) p.push(part(BOX, col, C.x + Math.cos(a) * r, 0.42, C.z + Math.sin(a) * r, 0.5, 0.18, 2.3, 0, -a, 0)); }
+  // checkered start line
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) p.push(part(BOX, (i + j) % 2 ? 0x111111 : 0xffffff, C.x + (j - 0.5) * 1.05, 0.36, C.z - 17 - i * 1.05, 1.05, 0.02, 1.05));
+  // the gates (4 around the ring), with an answer label over each lane
+  for (let k = 0; k < 4; k++) {
+    const a = KART.TH0 + PI / 4 + k * PI / 2, u = new V3(Math.cos(a), 0, Math.sin(a));
+    for (const r of [16.75, 20.25, 23.75, 27.25]) p.push(part(CYL, 0xffd23f, C.x + u.x * r, 2.2, C.z + u.z * r, 0.2, 4.4, 0.2));
+    p.push(part(BOX, 0x1565c0, C.x + u.x * 22, 4.5, C.z + u.z * 22, 11, 0.5, 0.5, 0, -a, 0));
+    const labs = KART.LANES.map(r => { const l = makeLabel(256, 128, 3, 1.5); l.sprite.position.set(C.x + u.x * r, 5.6, C.z + u.z * r); scene.add(l.sprite); l.set('?', '#37474f'); return l; });
+    KART.gates.push({ a, labs });
+  }
+  scene.add(mergedMesh(p));
+  KART.board = makeLabel(1024, 192, 16, 3); KART.board.sprite.position.set(C.x, 9, C.z); scene.add(KART.board.sprite); KART.board.set('🏎️ GOKART-MATTE', '#c62828');
+  // the kart
+  const kg = new THREE.Group();
+  kg.add(mergedMesh([part(BOX, 0xe53935, 0, 0.45, 0, 1.7, 0.35, 3.0), part(BOX, 0xc62828, 0, 0.75, -0.7, 1.3, 0.5, 0.9), part(BOX, 0xffffff, 0, 0.66, 1.3, 1.4, 0.12, 0.5),
+    part(BOX, 0x212121, 0, 0.5, 1.75, 2.0, 0.25, 0.3), part(BOX, 0x212121, 0, 0.9, -1.55, 2.0, 0.1, 0.4), part(CYL, 0x212121, 0, 0.95, 0.75, 0.05, 0.5, 0.05, 0.6),
+    part(CYL, 0x424242, 0, 1.2, 0.6, 0.28, 0.06, 0.28, 0.9), part(BOX, 0xffd23f, 0.86, 0.62, 0, 0.02, 0.25, 1.2), part(BOX, 0xffd23f, -0.86, 0.62, 0, 0.02, 0.25, 1.2)]));
+  const wheels = [];
+  for (const [x, z] of [[0.95, 1.05], [-0.95, 1.05], [0.95, -1.05], [-0.95, -1.05]]) { const w = mergedMesh([part(CYL, 0x111111, 0, 0, 0, 0.38, 0.4, 0.38, 0, 0, PI / 2), part(CYL, 0xbdbdbd, 0, 0, 0, 0.18, 0.42, 0.18, 0, 0, PI / 2)]); w.position.set(x, 0.38, z); kg.add(w); wheels.push(w); }
+  scene.add(kg); KART.mesh = kg; KART.wheels = wheels;
+  KART.home = new V3(C.x + Math.cos(KART.TH0) * 22, 0.3, C.z + Math.sin(KART.TH0) * 22);
+  kg.position.copy(KART.home); kg.rotation.y = Math.atan2(-Math.sin(KART.TH0), Math.cos(KART.TH0));
+  const sign = textSprite('🏎️ Gokart – trykk R', '#c62828', '#fff', 384, 64, 'bold 34px Segoe UI, sans-serif'); sign.scale.set(6, 1, 1); sign.position.set(KART.home.x - 3, 3.4, KART.home.z - 4.5); scene.add(sign);
+}
+const kartGate = n => KART.gates[n % 4];
+const kartGateAngle = n => KART.TH0 + PI / 4 + n * PI / 2;
+function kartNewQ() {
+  const g = kartGate(KART.n);
+  KART.q = genQ(); KART.choices = makeChoices(KART.q.ans, 3);
+  g.labs.forEach((l, i) => l.set(String(KART.choices[i]), '#1a237e'));
+  KART.board.set(`Port ${KART.n + 1}/${KART.GATES}:  ${KART.q.text} = ?`, '#c62828');
+}
+function startKart() {
+  if (MG) endMini();
+  if (P.held) { recycle(P.held); P.held = null; } if (P.pulling) { recycle(P.pulling); P.pulling = null; }
+  endSwing(false); P.climbing = false;
+  Object.assign(KART, { on: true, th: KART.TH0, r: 22, spd: 4, n: 0, right: 0, wrongs: 0 });
+  for (const g of KART.gates) g.labs.forEach(l => l.set('?', '#37474f'));
+  kartNewQ(); camPitch = 0.15;
+  msg(`🏎️ GOKART-MATTE! Styr gjennom porten med RIKTIG svar. ${IS_TOUCH ? 'Dra tommelen til siden for å styre, opp = fortere' : '← → styrer, ↑ fortere, ↓ saktere'}. ${KEY('R')} = stopp`, '#ffe680'); sfx('pick');
+}
+function stopKart(text) {
+  if (!KART.on) return;
+  KART.on = false;
+  for (const g of KART.gates) g.labs.forEach(l => l.set('?', '#37474f'));
+  KART.board.set('🏎️ GOKART-MATTE', '#c62828');
+  KART.mesh.position.copy(KART.home); KART.mesh.rotation.set(0, Math.atan2(-Math.sin(KART.TH0), Math.cos(KART.TH0)), 0);
+  P.pos.set(KART.home.x - 3, 0.3, KART.home.z - 2); P.vel.set(0, 0, 0); cappy.rotation.z = 0;
+  if (text) msg(text, '#ffe680');
+}
+function kartPass(lane) {
+  const g = kartGate(KART.n), l = g.labs[lane], at = new V3(KART.C.x + Math.cos(g.a) * KART.LANES[lane], 4, KART.C.z + Math.sin(g.a) * KART.LANES[lane]);
+  if (KART.choices[lane] === KART.q.ans) {
+    G.stats.right++; G.run.right++; mathStreak.n++; KART.right++;
+    const hard = KART.q.op === 'mul' || KART.q.op === 'div';
+    const pts = mathPoints(KART.q.op, mathStreak.n) * 2, coins = coinBase() + Math.min(mathStreak.n - 1, 5) + (hard ? 2 : 0);
+    G.coins += coins; addPoints(pts, at.clone().setY(6), `RIKTIG PORT! +${coins}🪙`, true);
+    l.set(`✅ ${KART.q.ans}`, '#2e7d32'); burst(at, 0x7dff9b, 30, 10); sfx('cash'); KART.spd += 4;   // a little boost
+    msg(`✅ ${KART.q.text} = ${KART.q.ans}!${mathStreak.n >= 2 ? `  🔥 ${mathStreak.n} på rad!` : ''}`, '#7dff9b');
+    if (mathStreak.n % KING_STREAK === 0) startKing();
+    else if (mathStreak.n % 3 === 0) { const pr = pick(prizeOptions()); pr.give(); msg('🎁 Premiekiste: ' + pr.label, '#ffd23f'); }
+  } else {
+    G.stats.wrong++; mathStreak.n = 0; KART.wrongs++;
+    l.set(`❌ ${KART.choices[lane]}`, '#b71c1c'); g.labs[KART.choices.indexOf(KART.q.ans)].set(`✅ ${KART.q.ans}`, '#2e7d32');
+    msg(`❌ Feil port! ${KART.q.text} = ${KART.q.ans}`, '#ff8080'); sfx('wrong'); KART.spd *= 0.4; burst(at, 0xff5252, 20, 8);
+  }
+  save();
+  KART.n++;
+  if (KART.n >= KART.GATES) {
+    const bonus = KART.right * 300;
+    if (bonus) addPoints(bonus, P.pos.clone().setY(P.pos.y + 3), 'MÅLGANG! 🏁', true);
+    stopKart(`🏁 Ferdig! ${KART.right} av ${KART.GATES} riktige porter${KART.right === KART.GATES ? ' – PERFEKT! 🏆' : ''}`); sfx('win');
+    return;
+  }
+  setTimeout(() => { if (KART.on) for (const x of g.labs) x.set('?', '#37474f'); }, 1500);
+  kartNewQ();
+}
+function updateKart(dt) {
+  const steer = clamp((K.right ? 1 : 0) - (K.left ? 1 : 0) + joy.x, -1, 1);
+  KART.r = clamp(KART.r - steer * 10 * dt, 17.3, 26.7);   // steering right = towards the inside of the ring
+  const want = (K.up || joy.y < -0.5) ? 20 : (K.down || joy.y > 0.5) ? 8 : 14;
+  KART.spd += (want - KART.spd) * Math.min(1, dt * 1.5);
+  const prev = KART.th; KART.th += KART.spd / KART.r * dt;
+  const ga = kartGateAngle(KART.n);
+  if (prev < ga && KART.th >= ga) { kartPass(KART.r < 20.25 ? 0 : KART.r < 23.75 ? 1 : 2); if (!KART.on) return; }
+  const th = KART.th, C = KART.C, head = Math.atan2(-Math.sin(th), Math.cos(th));
+  P.pos.set(C.x + Math.cos(th) * KART.r, 0.3, C.z + Math.sin(th) * KART.r);
+  P.vel.set(-Math.sin(th) * KART.spd, 0, Math.cos(th) * KART.spd); P.grounded = true;
+  KART.mesh.position.copy(P.pos); KART.mesh.rotation.set(0, head - steer * 0.25, steer * 0.06);
+  for (const w of KART.wheels) w.rotation.x += KART.spd * dt / 0.38;
+  P.yaw = head - steer * 0.25;
+  cappy.position.copy(P.pos).setY(P.pos.y + 0.55); cappy.rotation.set(0, P.yaw, 0);
+  for (let i = 0; i < 4; i++) legs[i].rotation.x = i < 2 ? -1.1 : 1.1;
+  cBody.rotation.x = 0; cBody.position.y = Math.sin(time * 30) * 0.02;
+  camYaw = lerpAngle(camYaw, head, dt * 4);
+  updatePowers(dt);
+  if (Math.random() < dt * 8) emit(tmpV.copy(P.pos).setY(0.6).addScaledVector(P.vel, -0.12), tmpV2.set(rr(-0.5, 0.5), rr(0.5, 1.2), rr(-0.5, 0.5)), 0x9e9e9e, 0.8, 0.7, -0.5);
+}
+function kartHint() {
+  if (!KART.on || !KART.q) return '';
+  return `🏎️ Port ${KART.n + 1}/${KART.GATES}: ${KART.q.text} = ?  Styr gjennom riktig port! (${KEY('R')} = stopp)`;
+}
+
 // ---------------------------------------------------------------- 🐊 KROKODILLEBROEN: glass plates high above a pool of crocodiles and sharks
 // A blue police box on the ground teleports you up to the start tower. 10 rows of 3 glass plates lead over to the finish tower.
 // Each row has a math question and the plates show three answers: only the right plate holds. Fall down = teleported to the park.
@@ -4619,7 +4740,7 @@ const fmtT = s => s === Infinity ? '∞' : `${Math.floor(s / 60)}:${String(Math.
 function update(dt) {
   time += dt; uf++;
   edgeTurn(dt);
-  updatePlayer(dt);
+  if (KART.on) updateKart(dt); else updatePlayer(dt);
   updateCamera(dt);
   updateTongue(dt);
   updateHammer(dt); updateLasso(dt); updateChili(dt); updateFrost(dt); updateTornado(dt);
@@ -4690,6 +4811,7 @@ function update(dt) {
   if (interact) $('hint').textContent = interact.hint;
   if (MG) { $('hint').style.display = 'block'; $('hint').textContent = mgHint(); }
   else if (BR.on && !interact) { $('hint').style.display = 'block'; $('hint').textContent = bridgeHint(); }
+  else if (KART.on) { $('hint').style.display = 'block'; $('hint').textContent = kartHint(); }
   if (IS_TOUCH) {
     const ba = $('bAct'); ba.classList.toggle('hidden', !interact); if (interact) ba.textContent = interact.label;
     $('bPower').classList.toggle('hidden', !pw);
