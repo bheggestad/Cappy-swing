@@ -13,11 +13,24 @@ const KILDE = 'github';
 const GITHUB_URL = 'https://raw.githubusercontent.com/bheggestad/Cappy-swing/main/index.html';
 const MAKS_SCORES = 50;
 
-function doGet() {
+// Funksjoner spillet kan kalle over nettet (når det kjører i eget vindu på github.io, der musa kan låses)
+const API = { getScores: getScores, submitScore: submitScore, lagKlasserom: lagKlasserom, sjekkKlasserom: sjekkKlasserom, sync: sync };
+
+function doGet(e) {
+  const p = (e && e.parameter) || {};
+  if (p.fn) {
+    let svar;
+    try {
+      if (!API[p.fn]) throw new Error('ukjent funksjon');
+      svar = { ok: true, v: API[p.fn].apply(null, JSON.parse(p.a || '[]')) };
+    } catch (err) { svar = { ok: false, err: String(err) }; }
+    return ContentService.createTextOutput(JSON.stringify(svar)).setMimeType(ContentService.MimeType.JSON);
+  }
   let out;
   if (KILDE === 'github') {
-    const html = hentFraGithub_();
-    if (html) out = HtmlService.createHtmlOutput(html);
+    let html = hentFraGithub_();
+    // spillet får vite sin egen /exec-adresse, så det kan åpnes i eget vindu og fortsatt snakke med highscorelista
+    if (html) out = HtmlService.createHtmlOutput(html.replace('<head>', '<head><script>window.CAPPY_API=' + JSON.stringify(ScriptApp.getService().getUrl()) + ';</script>'));
   }
   if (!out) out = HtmlService.createTemplateFromFile('Spill').evaluate();
   return out
@@ -165,5 +178,32 @@ function sync(kode, me) {
     }
   }
   const got = cache.getAll(ids.map(i => 'p_' + kode + '_' + i));
-  return Object.keys(got).map(k => JSON.parse(got[k])).filter(p => p.id !== id);
+  const peers = Object.keys(got).map(k => JSON.parse(got[k])).filter(p => p.id !== id);
+  return { peers: peers, sb: superBoss_(kode, Math.max(0, Math.min(600, Math.floor(Number(me.sbd) || 0)))) };
+}
+
+// ---------------- super-boss ----------------
+// Mega-Trollet Truls har felles liv for hele klasserommet. Når livet er 0, øker «fight» med 1
+// (da får alle som var med premie) og trollet kommer tilbake etter 3 minutter.
+const SB_MAKS = 2000, SB_PAUSE_MS = 3 * 60 * 1000;
+function superBoss_(kode, skade) {
+  const cache = CacheService.getScriptCache(), key = 'sb_' + kode;
+  const les = () => JSON.parse(cache.get(key) || 'null') || { hp: SB_MAKS, max: SB_MAKS, fight: 1, until: 0 };
+  let sb = les();
+  const now = Date.now();
+  if ((sb.until && now >= sb.until) || (skade > 0 && !sb.until)) {
+    const lock = LockService.getScriptLock();
+    if (lock.tryLock(3000)) {
+      try {
+        sb = les();
+        if (sb.until && now >= sb.until) { sb.hp = sb.max; sb.until = 0; }
+        if (skade > 0 && !sb.until) {
+          sb.hp -= skade;
+          if (sb.hp <= 0) { sb.hp = 0; sb.fight++; sb.until = now + SB_PAUSE_MS; }
+        }
+        cache.put(key, JSON.stringify(sb), 21600);
+      } finally { lock.releaseLock(); }
+    }
+  }
+  return { hp: sb.hp, max: sb.max, fight: sb.fight, dead: sb.until ? 1 : 0 };
 }
