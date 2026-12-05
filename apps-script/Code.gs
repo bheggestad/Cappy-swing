@@ -35,6 +35,7 @@ function doGet(e) {
   if (!out) out = HtmlService.createTemplateFromFile('Spill').evaluate();
   return out
     .setTitle('Cappy Swing')
+    .setFaviconUrl('https://bheggestad.github.io/Cappy-swing/icons/icon-192.png')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
