@@ -2276,14 +2276,14 @@ function killBoss(B) {
   addPoints(2000 + 500 * (B.level - 1), B.center.clone().setY(B.center.y + 4), 'BOSS BESEIRET!', true);
   sfx('win'); burst(B.center, 0xffd23f, 60, 25, 2); shockwave(B.center.clone(), 0xffd23f);
   spawnPickup(pick(capKinds()), new V3(B.home.x + 8, B.top + 1.5, B.home.z), false);
+  // the prize money bursts out of the boss and flies to Cappy like a magnet
+  const coins = G.settings.math ? 30 + 15 * B.level : 60 + 30 * B.level;
+  coinShower(B.center, coins, 16);
   if (G.settings.math) {
-    const coins = 30 + 15 * B.level; G.coins += coins;
     msg(`🏆 ${B.name} er beseiret! +${coins} 🪙 og en premiekiste!`, '#7dff9b');
     for (let i = 0; i < 3; i++) addMathBubble(new V3(B.home.x + rr(-16, 16), B.top + 1.8, B.home.z + rr(-16, 16)), true, false);
   } else {
-    const coins = 60 + 30 * B.level; G.coins += coins;
     msg(`🏆 ${B.name} er beseiret! +${coins} mynter`, '#7dff9b');
-    for (let i = 0; i < 8; i++) addCoin(new V3(B.home.x + rr(-18, 18), B.top + 1.2, B.home.z + rr(-18, 18)), 5, false);
   }
   if (bosses.every(b => !b.alive)) setTimeout(() => msg('🎉 ALLE BOSSENE ER SLÅTT! Byen er fri – men de kommer tilbake sterkere...', '#ffe14d'), 1500);
   save();
@@ -2444,7 +2444,19 @@ const coins = [];
 function addCoin(pos, val, respawn = true) {
   let c = coins.find(c => !c.active && !c.respawn);
   if (!c) { if (coins.length >= MAXC) return; c = {}; coins.push(c); }
-  Object.assign(c, { pos: pos.clone(), val, active: true, respawn, t: 0 });
+  Object.assign(c, { pos: pos.clone(), val, active: true, respawn, t: 0, fly: null });
+  return c;
+}
+// a shower of coins that pops out of pos and then homes in on Cappy (value is paid when each coin arrives)
+function coinShower(pos, total, n) {
+  n = Math.max(1, Math.min(n, total));
+  for (let i = 0; i < n; i++) {
+    const val = Math.floor(total / n) + (i < total % n ? 1 : 0);
+    const c = addCoin(pos.clone().add(tmpV.set(rr(-1.5, 1.5), rr(0, 2), rr(-1.5, 1.5))), val, false);
+    if (!c) { G.coins += val; continue; }
+    const a = rr(0, PI * 2), sp = rr(8, 16);
+    c.fly = { v: new V3(Math.cos(a) * sp, rr(10, 18), Math.sin(a) * sp), t: 0 };
+  }
 }
 for (let i = 0; i < 55; i++) { const bx = SRI(-N, N), bz = SRI(-N, N), [x, z] = ringPos(bx * CELL, bz * CELL, SR(0, 220), 27); addCoin(new V3(x, 1.3, z), 1); }
 { const r2 = roofSpots.filter(r => r.w > 6); for (let i = 0; i < 30; i++) { const r = r2[SRI(0, r2.length - 1)]; addCoin(new V3(r.x + SR(-r.w / 3, r.w / 3), r.top + 1.2, r.z + SR(-r.d / 3, r.d / 3)), 5); } }
@@ -2452,13 +2464,24 @@ function updateCoins(dt) {
   const rot = _q.setFromEuler(_e.set(PI / 2, 0, time * 3)), off = G.settings.math, mag = hasPower('magnet');   // with math ON, coins come from math only
   for (let i = 0; i < MAXC; i++) {
     const c = coins[i];
-    if (!c || !c.active || off) {
+    if (!c || !c.active || (off && !c.fly)) {
       if (c && !c.active && c.respawn) { c.t -= dt; if (c.t <= 0) c.active = true; }
       coinMesh.setMatrixAt(i, _m4.makeScale(0, 0, 0)); continue;
     }
     const s = c.val > 1 ? 1.6 : 1;
-    coinMesh.setMatrixAt(i, _m4.compose(tmpV.copy(c.pos).setY(c.pos.y + Math.sin(time * 3 + i) * 0.2), rot, tmpV2.set(s, s, s)));
+    coinMesh.setMatrixAt(i, _m4.compose(tmpV.copy(c.pos).setY(c.pos.y + (c.fly ? 0 : Math.sin(time * 3 + i) * 0.2)), rot, tmpV2.set(s, s, s)));
     let dx = P.pos.x - c.pos.x, dy = P.pos.y + 1 - c.pos.y, dz = P.pos.z - c.pos.z;
+    if (c.fly) {
+      const f = c.fly; f.t += dt;
+      if (f.t < 0.7) { f.v.y -= 30 * dt; f.v.multiplyScalar(1 - dt * 1.5); c.pos.addScaledVector(f.v, dt); }   // pop out of the boss
+      else {   // then the magnet: faster and faster towards Cappy, wherever Cappy is
+        const L = Math.hypot(dx, dy, dz) || 1, sp = Math.min(L, dt * Math.min(120, 25 + (f.t - 0.7) * 60));
+        c.pos.x += dx / L * sp; c.pos.y += dy / L * sp; c.pos.z += dz / L * sp;
+      }
+      dx = P.pos.x - c.pos.x; dy = P.pos.y + 1 - c.pos.y; dz = P.pos.z - c.pos.z;
+      if (f.t > 0.7 && dx * dx + dy * dy + dz * dz < 6.5) { c.active = false; c.fly = null; G.coins += c.val; sfx('coin'); popup(`+${c.val} 🪙`, c.pos, '#ffd23f'); burst(c.pos, 0xffd23f, 6, 5); }
+      continue;
+    }
     if (mag && dx * dx + dy * dy + dz * dz < 1600) { const L = Math.hypot(dx, dy, dz) || 1, s = Math.min(L, dt * 45); c.pos.x += dx / L * s; c.pos.y += dy / L * s; c.pos.z += dz / L * s; dx = P.pos.x - c.pos.x; dy = P.pos.y + 1 - c.pos.y; dz = P.pos.z - c.pos.z; }
     if (dx * dx + dy * dy + dz * dz < 6.5) { c.active = false; c.t = 60; G.coins += c.val; sfx('coin'); popup(`+${c.val} 🪙`, c.pos, '#ffd23f'); burst(c.pos, 0xffd23f, 6, 5); }
   }
@@ -3504,9 +3527,12 @@ renderSettings();
 // ---------------------------------------------------------------- highscore (local + whole class via Google Apps Script)
 const GS = (window.google && google.script && google.script.run) ? google.script.run : null;
 // outside Apps Script (own window, e.g. github.io) the game talks to the same Apps Script over the web (?api=...)
+// DEFAULT_API = the Apps Script /exec address, so the plain GitHub link also gets highscore + classroom (multiplayer)
+const DEFAULT_API = '';
 const API_URL = (() => {
   let u = URLP.get('api') || '';
   try { if (u) localStorage.setItem('cappyApi', u); else u = localStorage.getItem('cappyApi') || ''; } catch (e) { }
+  if (!u) u = window.CAPPY_API || DEFAULT_API;
   return /^https:\/\/script\.google(usercontent)?\.com\//.test(u) ? u : '';
 })();
 const HAS_SERVER = !!(GS || API_URL);
@@ -4397,7 +4423,7 @@ function kartNewQ() {
   const g = kartGate(KART.n);
   KART.q = genQ(); KART.choices = makeChoices(KART.q.ans, 3);
   g.labs.forEach((l, i) => l.set(String(KART.choices[i]), '#1a237e'));
-  KART.board.set(`Port ${KART.n + 1}/${KART.GATES}:  ${KART.q.text} = ?`, '#c62828');
+  KART.board.set(`${KART.q.text} = ?`, '#c62828');
 }
 function startKart() {
   if (MG) endMini();
@@ -4405,8 +4431,7 @@ function startKart() {
   endSwing(false); P.climbing = false;
   Object.assign(KART, { on: true, th: KART.TH0, r: 23, spd: 4, n: 0, right: 0, wrongs: 0 });
   for (const g of KART.gates) g.labs.forEach(l => l.set('?', '#37474f'));
-  kartNewQ(); camPitch = 0.15;
-  msg(`🏎️ GOKART-MATTE! Styr gjennom porten med RIKTIG svar. ${IS_TOUCH ? 'Dra tommelen til siden for å styre, opp = fortere' : '← → styrer, ↑ fortere, ↓ saktere'}. ${KEY('R')} = stopp`, '#ffe680'); sfx('pick');
+  kartNewQ(); camPitch = 0.15; sfx('pick');
 }
 function stopKart(text) {
   if (!KART.on) return;
@@ -4423,26 +4448,25 @@ function kartPass(lane) {
     G.stats.right++; G.run.right++; mathStreak.n++; KART.right++;
     const hard = KART.q.op === 'mul' || KART.q.op === 'div';
     const pts = mathPoints(KART.q.op, mathStreak.n) * 2, coins = coinBase() + Math.min(mathStreak.n - 1, 5) + (hard ? 2 : 0);
-    G.coins += coins; addPoints(pts, at.clone().setY(6), `RIKTIG PORT! +${coins}🪙`, true);
+    G.coins += coins; addPoints(pts, at.clone().setY(6), `+${coins}🪙`, true);
     l.set(`✅ ${KART.q.ans}`, '#2e7d32'); burst(at, 0x7dff9b, 30, 10); sfx('cash'); KART.spd += 3;   // a little boost
-    msg(`✅ ${KART.q.text} = ${KART.q.ans}!${mathStreak.n >= 2 ? `  🔥 ${mathStreak.n} på rad!` : ''}`, '#7dff9b');
     if (mathStreak.n % KING_STREAK === 0) startKing();
     else if (mathStreak.n % 3 === 0) { const pr = pick(prizeOptions()); pr.give(); msg('🎁 Premiekiste: ' + pr.label, '#ffd23f'); }
   } else {
     G.stats.wrong++; mathStreak.n = 0; KART.wrongs++;
     l.set(`❌ ${KART.choices[lane]}`, '#b71c1c'); g.labs[KART.choices.indexOf(KART.q.ans)].set(`✅ ${KART.q.ans}`, '#2e7d32');
-    msg(`❌ Feil port! ${KART.q.text} = ${KART.q.ans}`, '#ff8080'); sfx('wrong'); KART.spd *= 0.4; burst(at, 0xff5252, 20, 8);
+    sfx('wrong'); KART.spd *= 0.4; burst(at, 0xff5252, 20, 8);
   }
   save();
   KART.n++;
   if (KART.n >= KART.GATES) {
     const bonus = KART.right * 300;
     if (bonus) addPoints(bonus, P.pos.clone().setY(P.pos.y + 3), 'MÅLGANG! 🏁', true);
-    stopKart(`🏁 Ferdig! ${KART.right} av ${KART.GATES} riktige porter${KART.right === KART.GATES ? ' – PERFEKT! 🏆' : ''}`); sfx('win');
+    stopKart(`🏁 ${KART.right}/${KART.GATES}${KART.right === KART.GATES ? ' 🏆' : ''}`); sfx('win');
     return;
   }
   // show ✅/❌ for a moment, then the next question comes up (a whole lap before the gate)
-  KART.q = null; KART.board.set(KART.right && KART.wrongs === 0 ? '🔥 Bra kjørt!' : '🏎️ Neste stykke kommer...', '#c62828');
+  KART.q = null; KART.board.set('🏎️', '#c62828');
   const n = KART.n; setTimeout(() => { if (KART.on && KART.n === n) kartNewQ(); }, 1500);
 }
 function updateKart(dt) {
@@ -4468,7 +4492,7 @@ function updateKart(dt) {
 }
 function kartHint() {
   if (!KART.on || !KART.q) return '';
-  return `🏎️ Port ${KART.n + 1}/${KART.GATES}: ${KART.q.text} = ?  Styr gjennom riktig port! (${KEY('R')} = stopp)`;
+  return `${KART.q.text} = ?`;
 }
 
 // ---------------------------------------------------------------- 🐊 KROKODILLEBROEN: glass plates high above a pool of crocodiles and sharks
@@ -4547,9 +4571,9 @@ function bridgeReset() {
 }
 function bridgeRow() {
   for (const l of BR.labels) l.sprite.visible = false;
-  if (BR.cur >= BR.ROWS) { BR.q = null; BR.board.set('🏁 Hopp over til MÅL!', '#2e7d32'); return; }
+  if (BR.cur >= BR.ROWS) { BR.q = null; BR.board.set('👑 →', '#2e7d32'); return; }
   BR.q = genQ(); BR.choices = makeChoices(BR.q.ans, 3); BR.right = BR.choices.indexOf(BR.q.ans);
-  BR.board.set(`Rad ${BR.cur + 1}/${BR.ROWS}:  ${BR.q.text} = ?`, '#0d47a1');
+  BR.board.set(`${BR.q.text} = ?`, '#0d47a1');
   BR.rows[BR.cur].forEach((t, c) => { const l = BR.labels[c]; l.set(String(BR.choices[c]), '#1a237e'); l.sprite.position.set(t.x, BR.H + 2, t.z); l.sprite.visible = true; });
 }
 function startBridge(box) {
@@ -4566,7 +4590,6 @@ function startBridge(box) {
   BR.on = true; BR.grp.visible = true; bridgeReset(); bridgeRow();
   P.pos.set(BR.X, BR.H + 0.05, BR.START - 5); P.vel.set(0, 0, 0); camYaw = 0; camPitch = -0.15;
   burst(P.pos.clone().setY(P.pos.y + 1), 0x2962ff, 30, 8); sfx('ring');
-  msg('🐊 KROKODILLEBROEN! Hopp på glassplaten med RIKTIG svar – feil plate knuser! Ingen superkrefter her. Kom over = 👑 KONGEMAKT', '#80d8ff');
 }
 // leave the bridge: give back the powers you had (not when you won – then you get KONGEMAKT instead)
 function bridgeExit() {   // back out of the police box you came in by
@@ -4584,7 +4607,7 @@ function leaveBridge(down, won = false) {
   for (const l of BR.labels) l.sprite.visible = false;
   BR.board.set('🐊 KROKODILLEBROEN', '#0d47a1');
   bridgeReset();
-  if (down) { bridgeExit(); msg('🚓 Tilbake på bakken', '#ccc'); }
+  if (down) bridgeExit();
 }
 function breakTile(t) {
   t.broken = true; t.m.visible = false;
@@ -4614,13 +4637,11 @@ function updateBridge(dt) {
       else if (r === BR.cur && c === BR.right) {
         t.solid = true; t.m.material = BR.good; BR.cur++;
         G.stats.right++; G.run.right++;
-        const pts = mathPoints(BR.q.op, 1); G.coins += coinBase(); addPoints(pts, new V3(t.x, H + 2, t.z), `RIKTIG! ${BR.q.text} = ${BR.q.ans}`, true);
+        const pts = mathPoints(BR.q.op, 1); G.coins += coinBase(); addPoints(pts, new V3(t.x, H + 2, t.z), '✅', true);
         burst(new V3(t.x, H + 0.5, t.z), 0x69f0ae, 20, 6); sfx('cash');
         bridgeRow();
-        if (BR.cur >= BR.ROWS) msg('🏁 Alle 10 riktige! Hopp over til målet!', '#7dff9b');
       } else {
-        if (r === BR.cur && BR.q) { G.stats.wrong++; msg(`❌ ${BR.q.text} = ${BR.q.ans} – plata knuste! 🐊`, '#ff8080'); }
-        else msg(r > BR.cur ? '❌ Du hoppet over en rad – den plata tålte deg ikke! 🐊' : '❌ Den plata var feil! 🐊', '#ff8080');
+        if (r === BR.cur && BR.q) G.stats.wrong++;
         breakTile(t); sfx('wrong');
       }
     }
@@ -4634,7 +4655,7 @@ function updateBridge(dt) {
       for (let i = 0; i < 4; i++) burst(P.pos.clone().add(new V3(rr(-4, 4), rr(3, 7), rr(-4, 4))), pick([0xffd23f, 0xff4081, 0x40c4ff, 0x69f0ae]), 30, 12);
       startKing('DU KOM OVER KROKODILLEBROEN!'); save();
     } else {
-      msg('🙅 Du må svare riktig på alle 10 radene! Tilbake til start.', '#ff8080'); sfx('wrong');
+      sfx('wrong');
       P.pos.set(BR.X, H + 0.05, BR.START - 5); P.vel.set(0, 0, 0); camYaw = 0;
     }
     return;
@@ -4644,14 +4665,13 @@ function updateBridge(dt) {
     burst(P.pos.clone().setY(1), 0x81d4fa, 50, 12, 1.6); sfx('splash');
     leaveBridge(false);
     P.pos.set(rr(-4, 4), 0.3, -14 + rr(-3, 3)); P.vel.set(0, 0, 0); camYaw = 0; camPitch = 0.12;
-    msg('🐊💦 PLASK! Du falt ned til krokodillene og haiene – men ble teleportert til parken i siste liten!', '#80d8ff');
     return;
   }
   if (Math.hypot(P.pos.x - BR.X, P.pos.z - BR.Z) > 120) { leaveBridge(false); P.pos.set(0, 0.3, -14); P.vel.set(0, 0, 0); }
 }
 function bridgeHint() {
   if (!BR.on) return '';
-  return BR.q ? `🐊 Rad ${BR.cur + 1}/${BR.ROWS}: ${BR.q.text} = ?  Hopp på plata med riktig svar!` : '🏁 Hopp over til målet for 👑 KONGEMAKT!';
+  return BR.q ? `${BR.q.text} = ?` : '👑';
 }
 
 // ---------------------------------------------------------------- SUPER-BOSS: Mega-Trollet Truls – needs at least 2 players together
