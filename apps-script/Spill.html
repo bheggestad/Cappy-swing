@@ -3523,10 +3523,23 @@ const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbyc5ZjHK2B1jq9H6-g3
 const API_URL = (() => {
   let u = URLP.get('api') || '';
   try { if (u) localStorage.setItem('cappyApi', u); else u = localStorage.getItem('cappyApi') || ''; } catch (e) { }
-  if (!u) u = window.CAPPY_API || DEFAULT_API;
-  return /^https:\/\/script\.google(usercontent)?\.com\//.test(u) ? u : '';
+  const okUrl = s => /^https:\/\/script\.google(usercontent)?\.com\//.test(s || '');
+  return okUrl(u) ? u : okUrl(window.CAPPY_API) ? window.CAPPY_API : DEFAULT_API;
 })();
 const HAS_SERVER = !!(GS || API_URL);
+// tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
+const BUILD = '20261206073235';
+function checkUpdate() {
+  if (GS || !/^https?:/.test(location.protocol) || running) return;
+  fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
+    const m = t.match(/const BUILD = '(\d+)'/);
+    if (!m || m[1] === BUILD || running) return;
+    try { if (sessionStorage.getItem('cappyReload') === m[1]) return; sessionStorage.setItem('cappyReload', m[1]); } catch (e) { }
+    location.reload();
+  }).catch(() => { });
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 function server(fn, args, ok, fail) {
   ok = ok || (() => { }); fail = fail || (() => { });
   if (GS) { try { GS.withSuccessHandler(ok).withFailureHandler(fail)[fn](...args); } catch (e) { fail(e); } return; }

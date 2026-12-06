@@ -6,6 +6,8 @@
 $root = $PSScriptRoot
 $utf8 = New-Object Text.UTF8Encoding $false
 $game = [IO.File]::ReadAllText("$root\src\game.html").Replace("`r`n", "`n")
+# build stamp, so the page can see that a newer version is out and reload itself
+$game = $game.Replace("const BUILD = '__BUILD__';", "const BUILD = '$((Get-Date).ToUniversalTime().ToString('yyyyMMddHHmmss'))';")
 $three = [IO.File]::ReadAllText("$root\src\three.js")
 
 [IO.File]::WriteAllText("$root\index.html", $game.Replace('<!--THREE-->', "<script>$three</script>"), $utf8)
