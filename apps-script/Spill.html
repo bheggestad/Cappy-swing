@@ -3519,7 +3519,7 @@ renderSettings();
 const GS = (window.google && google.script && google.script.run) ? google.script.run : null;
 // outside Apps Script (own window, e.g. github.io) the game talks to the same Apps Script over the web (?api=...)
 // DEFAULT_API = the Apps Script /exec address, so the plain GitHub link also gets highscore + classroom (multiplayer)
-const DEFAULT_API = '';
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbyc5ZjHK2B1jq9H6-g3mL8kwGkePC0HGeSG7EWsPHhudZdjejOUdSZNGhtiyAlSbqSLsg/exec';
 const API_URL = (() => {
   let u = URLP.get('api') || '';
   try { if (u) localStorage.setItem('cappyApi', u); else u = localStorage.getItem('cappyApi') || ''; } catch (e) { }
