@@ -528,8 +528,8 @@ const BOSS_DEFS = [
   { kind: 'wasp', name: 'Vegard Veps', block: [1, 3], h: 165, taunt: 'Bzzzzz! Jeg skal STIKKE deg!' },
 ];
 const isBossBlock = (bx, bz) => BOSS_DEFS.find(b => b.block[0] === bx && b.block[1] === bz);
-// open blocks: the super-boss arena and the two minigame parks
-const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart' };
+// open blocks: the super-boss arena, the minigame parks and the two shops you can walk into
+const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart', '-1,-1': 'kappe', '0,1': 'bil' };
 const specialBlock = (bx, bz) => SPECIAL_BLOCKS[bx + ',' + bz];
 function genBlock(bx, bz) {
   const cx = bx * CELL, cz = bz * CELL, dist = Math.hypot(bx, bz);
@@ -2337,7 +2337,7 @@ function makeDove(scale = 3) {
 const PROJ_OF = { rat: ['cheese'], robot: ['nut', 'bolt'], croc: ['skull'], hippo: ['melon'], wasp: ['sting'], pigeon: ['dove'], troll: ['rock'] };
 const PROJ_COL = { cheese: 0xffc933, nut: 0x9aa3ad, bolt: 0x9aa3ad, skull: 0xf3eee0, melon: 0xe53935, sting: 0xffc107, dove: 0xbfc6d2, rock: 0x8d8d8d };
 function makeProjectile(k) { if (k === 'dove') return makeDove(3); const m = new THREE.Mesh(projGeo(k), vcMat); m.scale.setScalar(k === 'sting' ? 1.6 : 1.5); m.castShadow = true; return m; }
-function shootOrb(B, angOff = 0) {
+function shootOrb(B, angOff = 0, direct = false) {
   const kind = pick(PROJ_OF[B.kind] || ['orb']);
   const m = kind === 'orb' ? new THREE.Mesh(orbGeo, orbMat) : makeProjectile(kind);
   const origin = new V3(Math.sin(B.yaw) * 3 * B.s, 3.2 * B.s + (B.hover || 0), Math.cos(B.yaw) * 3 * B.s).add(B.pos);
@@ -2346,7 +2346,7 @@ function shootOrb(B, angOff = 0) {
   e.state = 'flying'; e.hostile = true; e.life = 7; e.dmg = 6 + B.level * 3; if (kind !== 'orb') { e.proj = kind; e.pcol = PROJ_COL[kind]; }
   if (kind === 'dove') sfx('coo', 0.2);
   const speed = 24 + B.level * 4, dist = origin.distanceTo(P.pos);
-  const dir = P.pos.clone().setY(P.pos.y + 1.2).addScaledVector(P.vel, dist / speed * 0.5).sub(origin).normalize();
+  const dir = P.pos.clone().setY(P.pos.y + 1.2).addScaledVector(P.vel, direct ? 0 : dist / speed * 0.5).sub(origin).normalize();   // direct = straight at Cappy
   if (angOff) dir.applyAxisAngle(UP, angOff);
   e.vel.copy(dir.multiplyScalar(speed));
   sfx('shoot', 0.2);
@@ -2755,6 +2755,8 @@ function moreMath() {
 let interact = null;
 function findInteract() {
   if (KART.on) return { kind: 'kartstop', label: '🛑 Stopp', hint: '' };
+  if (DRIVE.on) return { kind: 'drivestop', label: '🚪 Ut', hint: '' };
+  const si = storeInteract(); if (si) return si;
   if (Math.hypot(P.pos.x - KART.home.x, P.pos.z - KART.home.z) < 4.5 && P.pos.y < 4) return { kind: 'kart', label: '🏎️ Kjør', hint: `🏎️ Gokart-matte! Trykk ${KEY('R')} for å kjøre` };
   if (nearShop()) return { kind: 'shop', label: '🛒 Butikk', hint: IS_TOUCH ? '🛒 Trykk på Butikk-knappen' : '🛒 Trykk B eller R for å åpne Cappy Shop' };
   const c = tmpV.copy(P.pos).setY(P.pos.y + 1.2);
@@ -2774,17 +2776,20 @@ function findInteract() {
     // the police boxes in the corners are a SECRET entrance: no text, just press R (touch: a small 🚓 button)
     if (d < 4 && Math.abs(P.pos.y - b.pos.y) < 3 && d < bd) { bd = d; best = { kind: 'bro', b, label: b.up ? '🚓 Ned' : '🚓', hint: b.up ? `🚓 Trykk ${KEY('R')} for å teleportere ned igjen` : '' }; }
   }
-  if (!G.settings.math) return best;
+  if (!G.settings.math) return best || carSummon();
   for (const b of mathBubbles) { if (!b.active || b.cd > 0) continue; const d = c.distanceTo(b.s.position); if (d < (hasPower('magnet') ? 14 : 3.2) && d < bd) { bd = d; best = { kind: 'math', b, label: '🧮 Løs', hint: `🧮 ${b.gold ? 'Gyllent mattestykke (x3 mynter)!' : 'Mattestykke!'} Trykk ${KEY('R')} for å løse` }; } }
   for (const k of pickups) { if (!k.active || k.cd > 0) continue; const d = c.distanceTo(tmpV2.copy(k.pos).setY(k.pos.y + 1)); if (d < 3.8 && d < bd) { bd = d; best = { kind: 'cap', k, label: '🧢 Løs', hint: `${CAPS[k.kind].icon} ${CAPS[k.kind].name}: trykk ${KEY('R')} og løs et stykke for å få den` }; } }
   for (const s of beanStands) { if (s.cd > 0) continue; const d = Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z); if (d < 4.5 && Math.abs(P.pos.y - s.pos.y) < 3 && d < bd) { bd = d; best = { kind: 'bean', s, label: '🫘 Løs', hint: `🫘 Bønnebod! Trykk ${KEY('R')} og løs et stykke for 2 min superfis` }; } }
-  return best;
+  return best || carSummon();
 }
 function doInteract() {
   const it = interact; if (!it) return;
   if (it.kind === 'shop') { openShop(); return; }
   if (it.kind === 'mini') { startMini(it.g); interact = null; return; }
   if (it.kind === 'kart') { startKart(); interact = null; return; }
+  if (it.kind === 'store') { storeBuy(it.it); interact = null; return; }
+  if (it.kind === 'drivestop') { stopDrive(`🚗 Du parkerte bilen. Trykk ${IS_TOUCH ? 'på bil-knappen' : KEY('R')} ute på gata for å hente den igjen!`); interact = null; return; }
+  if (it.kind === 'summon') { startDrive(it.def, P.pos.clone(), camYaw); interact = null; return; }
   if (it.kind === 'kartstop') { stopKart('🏎️ Du parkerte gokarten. Kom tilbake når du vil!'); interact = null; return; }
   if (it.kind === 'bro') { if (it.b.up) leaveBridge(true); else startBridge(it.b); interact = null; return; }
   if (it.kind === 'food') {
@@ -2912,6 +2917,7 @@ function autoAnchor() {
   return best && bs <= 70 ? best : null;
 }
 function startSwing(autoOnly = false) {
+  if (DRIVE.on) { if (!autoOnly) grabOrThrow(); return; }   // in the car: the tongue grabs and throws things
   if (BR.on || KART.on) { if (!autoOnly) { P.flick = { target: camera.position.clone().addScaledVector(camDir, 30), t: 0 }; sfx('miss'); } return; }   // no tongue-swinging over the crocodile bridge
   const o = camera.position, minT = o.distanceTo(P.pos) - 1;
   let hit = null;
@@ -3352,7 +3358,7 @@ document.addEventListener('mousemove', e => {
   mouse.x = e.clientX; mouse.y = e.clientY; mouse.inside = true;
   if (!playing() || IS_TOUCH) return;
   const f = locked ? 0.0024 : 0.0032;
-  camYaw -= clamp(e.movementX, -80, 80) * f;
+  camYaw -= clamp(e.movementX, -80, 80) * f; if (Math.abs(e.movementX) > 2) mouseLookT = time;
   camPitch = clamp(camPitch - clamp(e.movementY, -80, 80) * f, -1.1, 1.3);
 });
 document.addEventListener('mouseleave', () => { mouse.inside = false; });
@@ -3600,7 +3606,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207134946';
+const BUILD = '20261207140715';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -3704,6 +3710,7 @@ function endRun(kind) {
   gameOverOn = true; overKind = kind; lastRun = { ...G.run }; G.run = { pts: 0, right: 0, bosses: 0 }; lastEntry = null;
   if (BR.on) { leaveBridge(false); P.pos.set(0, 0.3, -14); P.vel.set(0, 0, 0); }
   if (KART.on) stopKart();
+  stopDrive();
   endSwing(false);
   if (kind === 'dead') {
     if (P.held) { recycle(P.held); P.held = null; }
@@ -4350,6 +4357,10 @@ function updatePlayer(dt) {
   for (const hm of [P.hat, cosmeticHat]) { if (hm && hm.userData && hm.userData.spin) hm.userData.spin.rotation.y += dt * (flying ? 30 : 5); if (hm && hm.userData && hm.userData.clock) hm.userData.clock.rotation.z -= dt * 4; }
   updateLooks(dt);
 
+  updatePlayerCommon(dt);
+}
+// timers, health and the tongue's catch – also used while driving a car
+function updatePlayerCommon(dt) {
   updatePowers(dt);
   P.invuln -= dt; P.lastHurt += dt; if (P.lastHurt > 6) P.hp = Math.min(100, P.hp + 3 * dt);
   P.whipCD -= dt; P.whipT -= dt; P.fartCD -= dt; P.frostCD -= dt;
@@ -4429,7 +4440,7 @@ function drawMinimap() {
   for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
     const boss = isBossBlock(bx, bz);
     const sp = specialBlock(bx, bz);
-    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
+    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
     mm.fillRect(bx * CELL - 30, bz * CELL - 30, 60, 60);
   }
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r * S, 0, PI * 2); mm.fill(); };
@@ -4446,7 +4457,7 @@ function drawMinimap() {
   for (const B of bosses) if (B.alive) dot(B.pos.x, B.pos.z, B.super ? 6 : 4, B.super ? '#e040fb' : '#ff2d55');
   for (const g of MINI_SITES) dot(g.pad.x, g.pad.z, 3.5, g.dotCol);
   dot(KART.home.x, KART.home.z, 3.5, '#ffd23f');
-  for (const g of ghosts.values()) if (g.mesh.visible) dot(g.mesh.position.x, g.mesh.position.z, 2.6, '#7dff9b');
+  for (const s of STORES) dot(s.door.x, s.door.z, 3.5, s.dot);  for (const g of ghosts.values()) if (g.mesh.visible) dot(g.mesh.position.x, g.mesh.position.z, 2.6, '#7dff9b');
   mm.restore();
   mm.setTransform(1, 0, 0, 1, 0, 0);
   mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(C, C - 8); mm.lineTo(C - 6, C + 6); mm.lineTo(C + 6, C + 6); mm.closePath(); mm.fill();
@@ -4609,6 +4620,252 @@ const moleMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 
   MINI_SITES.push({ kind: 'balloon', indoor: true, title: '🎈 BALLONG-MATTE', name: '🎈 Ballong-matte', icon: '🎈', col: '#4527a0', dotCol: '#ec407a', verb: 'Sprekk ballongen med riktig svar med tunga', miss: 'ballong', btn: '👅<span>Sprekk</span>', pitch: 0.3, radius: 20,
     start: '🎈 Sprekk ballongen med RIKTIG svar før den når taket! Sikt og klikk (eller trykk på den)', center: C, pad: new V3(C.x, 0.3, C.z - 4), items: balloons, board });
 }
+// ---------------------------------------------------------------- 🛍️ shops you can walk into: the cape shop and the car shop
+const DRIVE = { on: false, def: null, mesh: null, yaw: 0, spd: 0, steer: 0, models: {} };   // (driving your own car, see below)
+let mouseLookT = -10;
+// A fancy store: glass front with a door (dir = +1: door on the +z side, -1: on the -z side), marble floor, lamps.
+const STORES = [];
+function buildStore(cx, cz, dir, o) {
+  const W = 18, D = 14, H = 12, T = 0.6, DW = 3.5, DH = 7.5, Z = z => cz + dir * z, zf = Z(D), zb = Z(-D);
+  const floorTex = canvasTex(256, 256, g => {
+    for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = (x + y) % 2 ? o.floorA : o.floorB; g.fillRect(x * 64, y * 64, 64, 64); }
+    g.strokeStyle = 'rgba(255,255,255,0.25)'; g.lineWidth = 2; for (let i = 0; i < 30; i++) { g.beginPath(); const x = Math.random() * 256, y = Math.random() * 256; g.moveTo(x, y); g.quadraticCurveTo(x + rr(-30, 30), y + rr(-30, 30), x + rr(-60, 60), y + rr(-60, 60)); g.stroke(); }
+  });
+  floorTex.repeat.set(4, 3);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, D * 2), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.25, metalness: 0.15 }));
+  floor.rotation.x = -PI / 2; floor.position.set(cx, 0.36, cz); floor.receiveShadow = true; scene.add(floor);
+  const p = [
+    part(BOX, o.wall, cx, H / 2, zb, W * 2, H, T), part(BOX, o.wall, cx - W, H / 2, cz, T, H, D * 2), part(BOX, o.wall, cx + W, H / 2, cz, T, H, D * 2),
+    part(BOX, o.roof, cx, H + 0.4, cz, W * 2 + 1.6, 0.8, D * 2 + 1.6), part(BOX, o.trim, cx, H - 1.1, zf, W * 2 + 0.4, 2.2, T + 0.3),   // roof + fascia over the windows
+    part(BOX, o.trim, cx - W, (H - 2.2) / 2, zf, 0.8, H - 2.2, T + 0.3), part(BOX, o.trim, cx + W, (H - 2.2) / 2, zf, 0.8, H - 2.2, T + 0.3),
+    part(BOX, o.trim, cx - DW - 0.3, DH / 2, zf, 0.6, DH, T + 0.3), part(BOX, o.trim, cx + DW + 0.3, DH / 2, zf, 0.6, DH, T + 0.3), part(BOX, o.trim, cx, DH + 0.2, zf, DW * 2 + 1.2, 0.4, T + 0.3),
+    part(BOX, o.trim, cx - W / 2 - DW / 2, 0.6, zf, W - DW, 1.2, T + 0.2), part(BOX, o.trim, cx + W / 2 + DW / 2, 0.6, zf, W - DW, 1.2, T + 0.2),   // low wall under the windows
+    part(BOX, 0xb71c1c, cx, 0.38, Z(D + 5), DW * 1.6, 0.04, 10),   // red carpet out the door
+    part(BOX, o.wall, cx, 0.37, cz, W * 2 - 1, 0.02, 0.01),
+  ];
+  for (const s of [-1, 1]) p.push(part(CYL, 0x6d4c41, cx + s * (DW + 2.5), 0.8, Z(D + 1.6), 0.6, 1.0, 0.6), part(SPH, 0x2e7d32, cx + s * (DW + 2.5), 2.2, Z(D + 1.6), 1.0, 1.5, 1.0));   // potted plants
+  const m = mergedMesh(p); m.castShadow = false; scene.add(m);   // no shadow, so it is bright inside
+  // the big shop windows
+  const glass = new THREE.MeshStandardMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.22, roughness: 0.05, metalness: 0.5, depthWrite: false, side: THREE.DoubleSide });
+  for (const [x0, x1, y0, y1] of [[-W + 0.4, -DW - 0.6, 1.2, H - 2.2], [DW + 0.6, W - 0.4, 1.2, H - 2.2], [-DW, DW, DH + 0.4, H - 2.2]]) {
+    const g = new THREE.Mesh(PLANE1, glass); g.scale.set(x1 - x0, y1 - y0, 1); g.position.set(cx + (x0 + x1) / 2, (y0 + y1) / 2, zf); scene.add(g);
+  }
+  const ceil = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, D * 2), new THREE.MeshBasicMaterial({ color: 0xf5f0e6 })); ceil.rotation.x = PI / 2; ceil.position.set(cx, H - 0.02, cz); scene.add(ceil);
+  scene.add(new THREE.Mesh(mergeParts([-10, 0, 10].flatMap(x => [-7, 0, 7].map(z => part(CYL, 0xffffff, cx + x, H - 0.1, cz + z, 0.9, 0.12, 0.9)))), new THREE.MeshBasicMaterial({ color: 0xfffde7 })));
+  // walls for collision (the door is open)
+  addAABB(cx - W - T / 2, cx + W + T / 2, 0.3, H, zb - T / 2, zb + T / 2);
+  addAABB(cx - W - T / 2, cx - W + T / 2, 0.3, H, cz - D, cz + D); addAABB(cx + W - T / 2, cx + W + T / 2, 0.3, H, cz - D, cz + D);
+  addAABB(cx - W - T / 2, cx - DW, 0.3, H, zf - T / 2, zf + T / 2); addAABB(cx + DW, cx + W + T / 2, 0.3, H, zf - T / 2, zf + T / 2);
+  addAABB(cx - DW, cx + DW, DH, H, zf - T / 2, zf + T / 2);
+  addAABB(cx - W - 0.8, cx + W + 0.8, H, H + 0.8, cz - D - 0.8, cz + D + 0.8);
+  // sign over the door
+  const sign = makeLabel(1024, 160, 16, 2.5); scene.add(sign.sprite); sign.sprite = fixSign(sign.sprite, dir > 0 ? 0 : PI, new V3(cx, H - 1.1, zf + dir * 0.5)); sign.set(o.title, o.signBg, o.signFg);
+  const S = { cx, cz, dir, W, D, H, Z, door: new V3(cx, 0.3, Z(D + 3)), dot: o.dot, items: [], name: o.name };
+  STORES.push(S); return S;
+}
+const inStore = (p, s) => Math.abs(p.x - s.cx) < s.W && Math.abs(p.z - s.cz) < s.D && p.y < s.H;
+// price / owned / in use label over each thing for sale
+function storeLabel(it) {
+  const own = G.owned.includes(it.id), on = it.isOn();
+  const key = (own ? 1 : 0) + (on ? 2 : 0);
+  if (it.key === key) return; it.key = key;
+  if (on) it.lab.set(`★ ${it.name} – i bruk`, '#2e7d32'); else if (own) it.lab.set(`✔ ${it.name} – din`, '#1565c0'); else it.lab.set(`${it.name} · ${it.price} 🪙`, '#311b92', '#ffe082');
+}
+// buy (or use) the thing you stand next to in a shop
+function storeBuy(it) {
+  if (!G.owned.includes(it.id)) {
+    if (G.coins < it.price) { msg(`🪙 ${it.name} koster ${it.price} mynter – du har ${G.coins}. Løs mattestykker for flere mynter!`, '#ffcc80'); sfx('wrong'); return; }
+    G.coins -= it.price; G.owned.push(it.id); sfx('cash'); burst(it.pos.clone().setY(3), 0xffd23f, 30, 8);
+    msg(`🛍️ Du kjøpte ${it.name}!`, '#7dff9b');
+  }
+  it.use(); save();
+  for (const s of STORES) for (const x of s.items) storeLabel(x);
+}
+// ---- 🦸 the cape shop: every cape on its own mannequin, with a spotlight
+{
+  const S = buildStore(-1 * CELL, -1 * CELL, 1, { name: 'kappe', wall: 0xf3e5f5, roof: 0x4a148c, trim: 0xd4af37, floorA: '#f5f5f5', floorB: '#d1c4e9', title: '🦸 KAPPE-BUTIKKEN ✨', signBg: '#4a148c', signFg: '#ffd54f', dot: '#f06292' });
+  const p = [part(BOX, 0xb71c1c, S.cx, 0.39, S.cz, 5, 0.03, S.D * 2 - 2)];   // red carpet down the middle
+  // the counter at the back, with a cash register
+  p.push(part(BOX, 0x4a148c, S.cx, 0.9, S.Z(-S.D + 3), 8, 1.2, 1.6), part(BOX, 0xd4af37, S.cx, 1.55, S.Z(-S.D + 3), 8.2, 0.1, 1.8), part(BOX, 0x37474f, S.cx + 2, 1.9, S.Z(-S.D + 3), 1.2, 0.6, 0.9));
+  addAABB(S.cx - 4, S.cx + 4, 0.3, 1.5, Math.min(S.Z(-S.D + 2.2), S.Z(-S.D + 3.8)), Math.max(S.Z(-S.D + 2.2), S.Z(-S.D + 3.8)));
+  const spotMat = new THREE.MeshBasicMaterial({ color: 0xfff8e1, transparent: true, opacity: 0.1, depthWrite: false, blending: THREE.AdditiveBlending });
+  CAPES.forEach((c, i) => {
+    const side = i < 4 ? -1 : 1, x = S.cx + side * (S.W - 4), z = S.Z(-7 + (i % 4) * 5.2);
+    p.push(part(CYL, 0xfafafa, x, 0.7, z, 1.4, 0.7, 1.4), part(CYL, 0xd4af37, x, 1.08, z, 1.45, 0.06, 1.45),   // pedestal
+      part(CYL, 0xd4af37, x, 2.2, z, 0.08, 2.2, 0.08), part(SPH, 0xeeeeee, x, 3.6, z, 0.75, 0.9, 0.55), part(SPH, 0xeeeeee, x, 4.75, z, 0.42, 0.42, 0.42));   // mannequin
+    addAABB(x - 1.4, x + 1.4, 0.3, 1.1, z - 1.4, z + 1.4);
+    // the cape hangs on its back, facing the aisle
+    const geo = new THREE.PlaneGeometry(2.1, 2.8, 6, 8); geo.translate(0, -1.4, 0);
+    const pa = geo.attributes.position; for (let k = 0; k < pa.count; k++) pa.setZ(k, -(pa.getX(k) ** 2) * 0.35); geo.computeVertexNormals();
+    const cm = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: capeTex(c), side: THREE.DoubleSide, roughness: c.metal ? 0.35 : 0.8, metalness: c.metal ? 0.6 : 0 }));
+    cm.position.set(x - side * 0.45, 4.3, z); cm.rotation.y = -side * PI / 2; scene.add(cm);
+    const spot = new THREE.Mesh(new THREE.ConeGeometry(2.2, S.H - 1, 16, 1, true), spotMat); spot.position.set(x, (S.H - 1) / 2 + 0.5, z); scene.add(spot);
+    const lab = makeLabel(640, 128, 5.2, 1.05); lab.sprite.position.set(x - side * 1.5, 6.4, z); scene.add(lab.sprite);
+    S.items.push({ id: c.id, name: c.name, price: c.price, lab, cm, pos: new V3(x, 0.3, z), stand: new V3(x - side * 3.4, 0.3, z), icon: '🦸',
+      isOn: () => G.cape === c.id, use: () => { if (G.cape === c.id) { equip('cape', ''); msg(`Du tok av ${c.name}`, '#ccc'); } else { equip('cape', c.id); msg(`🦸 Du har på deg ${c.name}! Se den blafre når du svinger!`, '#ffd54f'); } } });
+  });
+  // a chandelier
+  p.push(part(CYL, 0xd4af37, S.cx, S.H - 1.5, S.cz, 0.06, 3, 0.06));
+  for (let i = 0; i < 10; i++) { const a = i / 10 * PI * 2; p.push(part(SPH, 0xfff59d, S.cx + Math.cos(a) * 2, S.H - 3.1, S.cz + Math.sin(a) * 2, 0.22, 0.3, 0.22)); }
+  scene.add(mergedMesh(p));
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(2, 0.12, 8, 32), new THREE.MeshStandardMaterial({ color: 0xd4af37, metalness: 0.9, roughness: 0.2 })); ring.rotation.x = PI / 2; ring.position.set(S.cx, S.H - 3, S.cz); scene.add(ring);
+}
+// ---- 🚗 the car shop: open-top cars on turning platforms. Buy one and drive it all over the city
+const CARS = [
+  { id: 'bil_cabrio', name: 'Kabriolet', price: 400, color: 0xd32f2f, style: 'cabrio', max: 28, acc: 14, icon: '🚗' },
+  { id: 'bil_jeep', name: 'Safari-jeep', price: 700, color: 0x689f38, style: 'jeep', max: 31, acc: 16, icon: '🚙' },
+  { id: 'bil_sport', name: 'Sportsbil', price: 1000, color: 0xffc107, style: 'sport', max: 40, acc: 22, icon: '🏎️' },
+  { id: 'bil_gull', name: 'Gullbilen', price: 1600, color: 0xffd23f, style: 'gold', max: 48, acc: 26, icon: '✨' },
+];
+const goldCarMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.25, metalness: 0.85 });
+function makeCabrio(def) {
+  const c = def.color, j = def.style === 'jeep' ? 0.35 : 0, low = def.style === 'sport' ? -0.12 : 0, y = j + low, dark = 0x212121;
+  const p = [
+    part(BOX, c, 0, 0.75 + y, 0, 2.2, 0.7, 4.6), part(BOX, c, 0, 1.12 + y, 1.55, 2.1, 0.1, 1.5), part(BOX, c, 0, 1.15 + y, -1.75, 2.1, 0.15, 1.1),
+    part(BOX, c, 1.02, 1.25 + y, -0.2, 0.16, 0.35, 2.0), part(BOX, c, -1.02, 1.25 + y, -0.2, 0.16, 0.35, 2.0),   // the sides around the seats
+    part(BOX, 0xbfe6ff, 0, 1.55 + y, 0.82, 1.9, 0.7, 0.05, -0.45), part(BOX, dark, 0, 1.9 + y, 0.68, 2.0, 0.08, 0.1),   // windscreen
+    part(BOX, 0x5d4037, 0, 1.0 + y, -0.45, 1.7, 0.3, 1.3), part(BOX, 0x5d4037, 0, 1.45 + y, -1.12, 1.7, 0.75, 0.2),   // a wide seat
+    part(CYL, dark, 0.45, 1.45 + y, 0.3, 0.28, 0.05, 0.28, 1.1), part(BOX, dark, 0, 0.42 + y, 2.32, 2.2, 0.25, 0.15), part(BOX, dark, 0, 0.42 + y, -2.32, 2.2, 0.25, 0.15),
+    part(BOX, 0xffffdd, 0.7, 0.85 + y, 2.31, 0.45, 0.22, 0.04), part(BOX, 0xffffdd, -0.7, 0.85 + y, 2.31, 0.45, 0.22, 0.04),
+    part(BOX, 0xd50000, 0.7, 0.9 + y, -2.31, 0.45, 0.18, 0.04), part(BOX, 0xd50000, -0.7, 0.9 + y, -2.31, 0.45, 0.18, 0.04),
+  ];
+  if (def.style === 'sport') p.push(part(BOX, dark, 0, 1.75 + y, -2.15, 2.3, 0.08, 0.55), part(BOX, dark, 0.8, 1.45 + y, -2.15, 0.1, 0.55, 0.2), part(BOX, dark, -0.8, 1.45 + y, -2.15, 0.1, 0.55, 0.2), part(BOX, 0x111111, 0, 0.75 + y, 0, 0.5, 0.72, 4.62));
+  if (def.style === 'jeep') p.push(part(BOX, dark, 0.95, 2.2 + y, -1.2, 0.12, 1.6, 0.12), part(BOX, dark, -0.95, 2.2 + y, -1.2, 0.12, 1.6, 0.12), part(BOX, dark, 0, 3.0 + y, -1.2, 2.0, 0.12, 0.12), part(CYL, dark, 0, 1.2 + y, -2.45, 0.5, 0.35, 0.5, PI / 2));
+  if (def.style === 'gold') p.push(part(BOX, 0xffffff, 0, 1.18 + y, 1.55, 0.3, 0.02, 1.5), part(SPH, 0xffffff, 0, 1.25 + y, 2.2, 0.15, 0.15, 0.15));
+  if (def.style === 'cabrio') p.push(part(BOX, 0xffffff, 1.11, 0.85, 0, 0.02, 0.12, 4.0), part(BOX, 0xffffff, -1.11, 0.85, 0, 0.02, 0.12, 4.0));
+  const g = new THREE.Group(); g.add(mergedMesh(p, def.style === 'gold' ? goldCarMat : vcMat));
+  const wheels = [], wr = j ? 0.62 : 0.45;
+  for (const [x, z] of [[1.08, 1.45], [-1.08, 1.45], [1.08, -1.45], [-1.08, -1.45]]) {
+    const w = mergedMesh([part(CYL, 0x111111, 0, 0, 0, wr, 0.42, wr, 0, 0, PI / 2), part(CYL, def.style === 'gold' ? 0xffd23f : 0xbdbdbd, 0, 0, 0, wr * 0.5, 0.44, wr * 0.5, 0, 0, PI / 2)]);
+    w.position.set(x, wr, z); g.add(w); wheels.push(w);
+  }
+  g.userData.wheels = wheels; g.userData.seat = 0.78 + y; g.userData.wr = wr;
+  return g;
+}
+const CARSHOP = buildStore(0, 1 * CELL, -1, { name: 'bil', wall: 0xeceff1, roof: 0x0d47a1, trim: 0x90a4ae, floorA: '#fafafa', floorB: '#b0bec5', title: '🚗 BIL-BUTIKKEN – kabrioleter!', signBg: '#0d47a1', signFg: '#fff', dot: '#29b6f6' });
+{
+  const S = CARSHOP, p = [];
+  CARS.forEach((def, i) => {
+    const x = S.cx + (i % 2 ? 1 : -1) * 9, z = S.Z(i < 2 ? -6 : 4);
+    p.push(part(CYL, 0x546e7a, x, 0.45, z, 3.6, 0.18, 3.6), part(CYL, 0xffd23f, x, 0.56, z, 3.65, 0.04, 3.65));
+    addAABB(x - 3.4, x + 3.4, 0.3, 0.9, z - 3.4, z + 3.4);
+    const car = makeCabrio(def); car.position.set(x, 0.58, z); car.rotation.y = i * 1.3; scene.add(car);
+    const lab = makeLabel(640, 128, 5.6, 1.1); lab.sprite.position.set(x, 4.6, z); scene.add(lab.sprite);
+    S.items.push({ id: def.id, name: `${def.icon} ${def.name}`, price: def.price, lab, car, pos: new V3(x, 0.3, z), stand: new V3(x, 0.3, z), r: 6.2, def,
+      isOn: () => DRIVE.on && DRIVE.def === def, use: () => { G.car = def.id; startDrive(def, new V3(S.cx, 0.3, S.Z(S.D + 7)), S.dir > 0 ? 0 : PI); } });
+  });
+  // posters on the back wall
+  const post = makeLabel(1024, 160, 18, 2.8); scene.add(post.sprite); post.sprite = fixSign(post.sprite, S.dir > 0 ? 0 : PI, new V3(S.cx, 8, S.Z(-S.D + 0.4))); post.set('🏁 Kjør rundt i hele byen – med taket nede! 🏁', '#01579b');
+  scene.add(mergedMesh(p));
+}
+for (const s of STORES) for (const it of s.items) storeLabel(it);
+function updateStores(dt) {
+  for (const it of CARSHOP.items) it.car.rotation.y += dt * 0.35;
+  if (uf % 30 === 0) for (const s of STORES) if (Math.hypot(P.pos.x - s.cx, P.pos.z - s.cz) < 90) for (const it of s.items) storeLabel(it);
+}
+function storeInteract() {
+  for (const s of STORES) {
+    if (!inStore(P.pos, s)) continue;
+    let best = null, bd = 1e9;
+    for (const it of s.items) {
+      const d = Math.hypot(P.pos.x - it.stand.x, P.pos.z - it.stand.z);
+      if (d < (it.r || 3.6) && d < bd) { bd = d; best = it; }
+    }
+    if (!best) return null;
+    const own = G.owned.includes(best.id), car = !!best.def;
+    const hint = own ? (car ? `${best.name}: trykk ${KEY('R')} for å kjøre!` : best.isOn() ? `${best.name}: trykk ${KEY('R')} for å ta den av` : `${best.name}: trykk ${KEY('R')} for å ta den på`)
+      : `${best.name} koster ${best.price} 🪙 (du har ${G.coins}). Trykk ${KEY('R')} for å kjøpe`;
+    return { kind: 'store', it: best, label: own ? (car ? '🚗 Kjør' : best.isOn() ? '🦸 Av' : '🦸 På') : '🪙 Kjøp', hint };
+  }
+  return null;
+}
+
+// ---- driving your own car: ↑ gas, ↓ brake/reverse, ← → steer, Shift = turbo. The tongue still works (click / grab button)!
+function startDrive(def, pos, yaw) {
+  if (MG) endMini(); if (KART.on) stopKart();
+  endSwing(false); P.climbing = false;
+  if (!DRIVE.models[def.id]) { const m = makeCabrio(def); m.visible = false; scene.add(m); DRIVE.models[def.id] = m; }
+  if (DRIVE.mesh) DRIVE.mesh.visible = false;
+  Object.assign(DRIVE, { on: true, def, mesh: DRIVE.models[def.id], yaw, spd: 0, steer: 0 });
+  DRIVE.mesh.visible = true; P.pos.set(pos.x, groundH(pos.x, pos.z), pos.z); P.vel.set(0, 0, 0);
+  camYaw = yaw; camPitch = -0.22; sfx('pick');
+  msg(`${def.icon} ${def.name}! ${IS_TOUCH ? 'Styr med spaken' : '↑ gass · ↓ brems · ← → sving · Shift turbo'} · tunga virker! · ${IS_TOUCH ? '🚪-knappen' : KEY('R')} = gå ut`, '#80d8ff');
+}
+function stopDrive(text) {
+  if (!DRIVE.on) return;
+  DRIVE.on = false; DRIVE.mesh.visible = false;
+  // step out on the left side (or right, if there is a wall)
+  const lx = Math.cos(DRIVE.yaw) * 2.6, lz = -Math.sin(DRIVE.yaw) * 2.6;
+  const out = new V3(P.pos.x + lx, 0.5, P.pos.z + lz); if (pointInBuilding(out)) out.set(P.pos.x - lx, 0.5, P.pos.z - lz);
+  P.pos.set(out.x, groundH(out.x, out.z), out.z); P.vel.set(0, 0, 0); cappy.rotation.z = 0;
+  if (text) msg(text, '#ffe680');
+}
+// can you call your car here? (you own one, stand on the ground outside, nothing else going on)
+function carSummon() {
+  if (DRIVE.on || MG || BR.on || KART.on || P.pos.y > 4 || !P.grounded || P.held || P.pulling) return null;
+  const def = CARS.find(c => c.id === G.car && G.owned.includes(c.id)) || CARS.find(c => G.owned.includes(c.id));
+  if (!def || STORES.some(s => inStore(P.pos, s))) return null;
+  return { kind: 'summon', def, label: def.icon + ' Kjør', hint: '' };
+}
+function driveCollide(p, r) {
+  let hit = false;
+  for (const b of buildings) {
+    if (b.minY > 1.5 || b.top < 0.6) continue;
+    if (p.x + r < b.minX || p.x - r > b.maxX || p.z + r < b.minZ || p.z - r > b.maxZ) continue;
+    const cx = clamp(p.x, b.minX, b.maxX), cz = clamp(p.z, b.minZ, b.maxZ), dx = p.x - cx, dz = p.z - cz, d = Math.hypot(dx, dz);
+    if (d >= r) continue;
+    if (d < 1e-4) {
+      const m = [p.x - b.minX, b.maxX - p.x, p.z - b.minZ, b.maxZ - p.z], mn = Math.min(...m);
+      if (mn === m[0]) p.x = b.minX - r; else if (mn === m[1]) p.x = b.maxX + r; else if (mn === m[2]) p.z = b.minZ - r; else p.z = b.maxZ + r;
+    } else { p.x = cx + dx / d * r; p.z = cz + dz / d * r; }
+    hit = true;
+  }
+  return hit;
+}
+function updateDrive(dt) {
+  const D = DRIVE, def = D.def;
+  const thr = clamp((K.up ? 1 : 0) - (K.down ? 1 : 0) - joy.y, -1, 1), st = clamp((K.right ? 1 : 0) - (K.left ? 1 : 0) + joy.x, -1, 1);
+  const max = def.max * (K.sprint || Math.hypot(joy.x, joy.y) > 0.95 ? 1.3 : 1);
+  if (thr > 0.1) D.spd += def.acc * thr * dt * (D.spd < 0 ? 2.5 : 1);
+  else if (thr < -0.1) D.spd += def.acc * thr * dt * (D.spd > 0 ? 2.5 : 0.7);
+  else D.spd -= Math.sign(D.spd) * Math.min(Math.abs(D.spd), 6 * dt);
+  D.spd = clamp(D.spd, -10, max);
+  D.steer += (st - D.steer) * Math.min(1, dt * 6);
+  D.yaw -= D.steer * 1.9 * dt * clamp(D.spd / 8, -1, 1);
+  const fx = Math.sin(D.yaw), fz = Math.cos(D.yaw), p = P.pos;
+  p.x += fx * D.spd * dt; p.z += fz * D.spd * dt;
+  if (driveCollide(p, 1.9)) {
+    if (Math.abs(D.spd) > 12) { sfx('land', 0.3); burst(tmpV.set(p.x + fx * 2, 1, p.z + fz * 2), 0xbbbbbb, 10, 6); camShake = Math.max(camShake, 0.35); }
+    D.spd *= -0.25;
+  }
+  p.x = clamp(p.x, -CITY - 25, CITY + 25); p.z = clamp(p.z, -CITY - 25, CITY + 25);
+  p.y = groundH(p.x, p.z);
+  P.vel.set(fx * D.spd, 0, fz * D.spd); P.grounded = true; P.climbing = false;
+  // knock things over that you drive into
+  const as = Math.abs(D.spd);
+  if (as > 6) for (const e of entities) {
+    if ((e.state !== 'ai' && e.state !== 'rest') || e.food || e.type === 'orb' || e.type === 'heli' || !e.mesh.visible) continue;
+    const ep = e.mesh.position; if (Math.abs(ep.y - p.y) > 3) continue;
+    const T = TYPES[e.type], dd = Math.hypot(ep.x - p.x, ep.z - p.z);
+    if (dd > T.r + 2) continue;
+    launchEntity(e, tmpV.set(fx * D.spd * 0.9 + rr(-3, 3), 8 + as * 0.35, fz * D.spd * 0.9 + rr(-3, 3)));
+    if (e.type === 'car' || e.type === 'bus') { D.spd *= e.type === 'bus' ? 0.3 : 0.6; sfx('land', 0.2); camShake = Math.max(camShake, 0.3); }
+  }
+  // the car + Cappy in the seat
+  const M = D.mesh, bump = as > 2 ? Math.sin(time * 25) * 0.02 : 0;
+  M.position.set(p.x, p.y + bump, p.z); M.rotation.set(-clamp(thr * as * 0.002, -0.05, 0.05), D.yaw, -D.steer * clamp(as / 40, 0, 1) * 0.06);
+  for (const w of M.userData.wheels) w.rotation.x += D.spd * dt / M.userData.wr;
+  M.userData.wheels[0].rotation.y = M.userData.wheels[1].rotation.y = D.steer * 0.4;
+  P.yaw = D.yaw;
+  cappy.position.set(p.x - fx * 0.45, p.y + M.userData.seat + bump, p.z - fz * 0.45); cappy.rotation.set(0, D.yaw, 0);
+  for (let i = 0; i < 4; i++) legs[i].rotation.x = i < 2 ? -1.1 : 1.1;
+  cBody.rotation.x = 0; cBody.position.y = 0;
+  // the camera follows the car, unless you just looked around (to aim the tongue)
+  if (as > 3 && time - mouseLookT > 1.2 && time - lastLookT > 1.2) camYaw = lerpAngle(camYaw, D.spd >= 0 ? D.yaw : D.yaw, dt * 2.2);
+  if (as > 20 && Math.random() < dt * 10) emit(tmpV.set(p.x - fx * 2.5, 0.5, p.z - fz * 2.5), tmpV2.set(rr(-0.5, 0.5), rr(0.5, 1.2), rr(-0.5, 0.5)), 0x9e9e9e, 0.8, 0.6, -0.5);
+  updatePlayerCommon(dt);
+}
+
 let MG = null;   // the minigame you are playing right now
 function startMini(g) {
   MG = { g, state: 'wait', t: 0.2, round: 0 };
@@ -5281,7 +5538,7 @@ function updateSuper(B, dt) {
   // ---- attacks: rocks, cars, stomps
   const busy = T.ph === 'climb' || T.ph === 'jump';
   B.shootT -= dt;
-  if (B.shootT <= 0 && !busy) { B.shootT = T.ph === 'roof' ? rr(1.2, 1.7) : rr(1.8, 2.6); shootOrb(B, -0.18); shootOrb(B, 0); shootOrb(B, 0.18); }
+  if (B.shootT <= 0 && !busy) { B.shootT = T.ph === 'roof' ? rr(1.2, 1.7) : rr(1.8, 2.6); shootOrb(B, 0, true); }
   B.carT -= dt;
   if (B.carT <= 0 && !busy && !B.car && hd < 110) { B.carT = rr(3.5, 5.5); grabCar(B); }
   const dy = P.pos.y - B.pos.y;
@@ -5304,7 +5561,7 @@ function grabCar(B) {
   for (const e of entities) if ((e.type === 'car' || e.type === 'bus') && e.state === 'ai' && e.mesh.visible) {
     const dd = Math.hypot(e.mesh.position.x - B.pos.x, e.mesh.position.z - B.pos.z); if (dd < bd) { bd = dd; best = e; }
   }
-  if (!best) { shootOrb(B, -0.3); shootOrb(B, 0.3); return; }
+  if (!best) { shootOrb(B, 0, true); return; }
   best.state = 'troll';
   // no car close by: he "finds" one parked right next to him (the far-away car is just moved here)
   if (bd > 60) { const a = B.yaw + rr(-1.2, 1.2); best.mesh.position.set(B.pos.x + Math.sin(a) * 12, B.pos.y, B.pos.z + Math.cos(a) * 12); }
@@ -5351,7 +5608,8 @@ const fmtT = s => s === Infinity ? '∞' : `${Math.floor(s / 60)}:${String(Math.
 function update(dt) {
   time += dt; uf++;
   edgeTurn(dt);
-  if (KART.on) updateKart(dt); else updatePlayer(dt);
+  if (KART.on) updateKart(dt); else if (DRIVE.on) updateDrive(dt); else updatePlayer(dt);
+  updateStores(dt);
   updateCamera(dt);
   updateTongue(dt);
   updateHammer(dt); updateLasso(dt); updateChili(dt); updateFrost(dt); updateTornado(dt);
