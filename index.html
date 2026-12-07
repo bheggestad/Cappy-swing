@@ -242,7 +242,7 @@ return {ACESFilmicToneMapping:nt,AddEquation:M,AddOperation:K,AdditiveAnimationB
     <div style="font-size:17px;font-weight:700;margin:2px 0 6px;opacity:.95">Laget av Viljar Hatlevoll Heggestad</div>
     <p>Cappy the Capybara har en tunge som kan strekke seg <b>uendelig langt</b>!<br>
     Løs mattestykker 🧮 for mynter, superkrefter og premier. <b>Tre riktige på rad = premiekiste!</b><br>
-    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🤫 Et sted i byen skjuler det seg en <b>hemmelig inngang</b> – den som finner den og kommer seg over, får KONGEMAKT! ⚔️ <b>Mega-Trollet Truls</b> (lilla prikk) går løs i byen, kaster biler og klatrer på hus – han må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
+    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🤫 Et sted i byen skjuler det seg en <b>hemmelig inngang</b> – den som finner den og kommer seg over, får KONGEMAKT! ⚔️ <b>Mega-Trollet</b> (lilla prikk) går løs i byen, kaster biler og klatrer på hus – det må tas av minst 2 sammen. 🐈 På toppen av <b>Kattetårnet</b> (det høyeste huset, rosa på kartet) sitter en kjempestor ragdoll-katt som vil ha kos og fisk – fisken er gratis i fiskeboden nede på bakken (blå prikk). Premie: du blir en ragdoll i 5 minutter! ⚡ Bare én superkraft om gangen.</p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
       <div id="lockNote" class="hidden" style="font-size:13px;color:#ffe680">🔒 Matte, nivå og regnearter styres av læreren i dette klasserommet</div>
@@ -520,16 +520,16 @@ function addBox(cx, cz, w, d, y0, h, mi) {
 }
 const waterTowers = [], spires = [];
 const BOSS_DEFS = [
-  { kind: 'rat', name: 'Rotte-Ragnar', block: [2, 1], h: 120, taunt: 'Hvem våger å tråkke på MITT tak?!' },
+  { kind: 'rat', name: 'Rottekongen', block: [2, 1], h: 120, taunt: 'Hvem våger å tråkke på MITT tak?!' },
   { kind: 'pigeon', name: 'Due-Dronninga', block: [-2, 2], h: 150, taunt: 'Kurr! Byen tilhører duene!' },
-  { kind: 'robot', name: 'Robo-Ruben', block: [-1, -3], h: 180, taunt: 'INNTRENGER OPPDAGET. UTSLETTER.' },
-  { kind: 'croc', name: 'Krokodille-Kåre', block: [3, -2], h: 210, taunt: 'Jeg kom opp fra kloakken for DEG!' },
-  { kind: 'hippo', name: 'Frode Flodhest', block: [-3, -1], h: 135, taunt: 'PLASK! Jeg er den tyngste i hele byen!' },
-  { kind: 'wasp', name: 'Vegard Veps', block: [1, 3], h: 165, taunt: 'Bzzzzz! Jeg skal STIKKE deg!' },
+  { kind: 'robot', name: 'Mega-Roboten', block: [-1, -3], h: 180, taunt: 'INNTRENGER OPPDAGET. UTSLETTER.' },
+  { kind: 'croc', name: 'Kloakk-Krokodillen', block: [3, -2], h: 210, taunt: 'Jeg kom opp fra kloakken for DEG!' },
+  { kind: 'hippo', name: 'Kjempe-Flodhesten', block: [-3, -1], h: 135, taunt: 'PLASK! Jeg er den tyngste i hele byen!' },
+  { kind: 'wasp', name: 'Kjempe-Vepsen', block: [1, 3], h: 165, taunt: 'Bzzzzz! Jeg skal STIKKE deg!' },
 ];
 const isBossBlock = (bx, bz) => BOSS_DEFS.find(b => b.block[0] === bx && b.block[1] === bz);
 // open blocks: the super-boss arena, the minigame parks and the two shops you can walk into
-const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart', '-1,-1': 'kappe', '0,1': 'bil', '-1,0': 'sko', '0,-1': 'skjerf' };
+const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart', '-1,-1': 'kappe', '0,1': 'bil', '-1,0': 'sko', '0,-1': 'skjerf', '1,0': 'katt' };
 const specialBlock = (bx, bz) => SPECIAL_BLOCKS[bx + ',' + bz];
 function genBlock(bx, bz) {
   const cx = bx * CELL, cz = bz * CELL, dist = Math.hypot(bx, bz);
@@ -570,6 +570,14 @@ for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
   const bd = isBossBlock(bx, bz);
   if (bd) bd.building = addBox(bx * CELL, bz * CELL, 50, 50, 0, bd.h, 3);
   else if (!specialBlock(bx, bz)) genBlock(bx, bz);
+}
+// ---- the cat tower east of the park: the tallest house in town. A giant ragdoll cat sits on the roof,
+// and the fish stall is right below it on the pavement (facing the park).
+const CAT_TOWER = { x: CELL, z: 0, top: 336, boxes: [], stall: new V3(CELL - 27, 0.3, 0) };
+{
+  const T = CAT_TOWER;
+  for (const [w, y0, h] of [[46, 0, 130], [34, 130, 110], [24, 240, 96]]) T.boxes.push(addBox(T.x, T.z, w, w, y0, h, 0));
+  roofSpots.push({ x: T.x, z: T.z, top: 130, w: 46, d: 46 }, { x: T.x, z: T.z, top: 240, w: 34, d: 34 });
 }
 function bucketMesh(B, mat) {
   const g = new THREE.BufferGeometry();
@@ -635,7 +643,7 @@ for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
   for (let s = -20; s <= 20; s += 13) {
     if (srand() < 0.5) treePos.push([cx + s, 0.3, cz - 28.6]);
     if (srand() < 0.5) treePos.push([cx + s, 0.3, cz + 28.6]);
-    if (srand() < 0.5) treePos.push([cx - 28.6, 0.3, cz + s]);
+    if (srand() < 0.5 && !(specialBlock(bx, bz) === 'katt' && Math.abs(s) < 12)) treePos.push([cx - 28.6, 0.3, cz + s]);   // room for the fish stall
     if (srand() < 0.5) treePos.push([cx + 28.6, 0.3, cz + s]);
   }
 }
@@ -984,27 +992,27 @@ const HATS = [
 ];
 const PETS = [
   { id: 'andunge', name: 'Andunge', price: 100, icon: '🐥', ride: true },
-  { id: 'frosk', name: 'Frosken Frank', price: 150, icon: '🐸', ride: true },
-  { id: 'skilpadde', name: 'Skilpadda Sture', price: 150, icon: '🐢' },
-  { id: 'pinnsvin', name: 'Pinnsvinet Pia', price: 180, icon: '🦔', ride: true },
+  { id: 'frosk', name: 'Hoppefrosk', price: 150, icon: '🐸', ride: true },
+  { id: 'skilpadde', name: 'Skilpadde', price: 150, icon: '🐢' },
+  { id: 'pinnsvin', name: 'Pinnsvin', price: 180, icon: '🦔', ride: true },
   { id: 'valp', name: 'Hundevalp', price: 200, icon: '🐶' },
-  { id: 'gris', name: 'Grisen Gry', price: 200, icon: '🐷', ride: true },
-  { id: 'ilder', name: 'Ilderen Ivar', price: 240, icon: '🦡', ride: true },
-  { id: 'hund', name: 'Hunden Bamse', price: 260, icon: '🐕' },
-  { id: 'oter', name: 'Oteren Olle', price: 300, icon: '🦦', ride: true },
-  { id: 'ragdoll', name: 'Ragdoll-katten Rosa', price: 340, icon: '🐈', ride: true },
-  { id: 'skjeggagam', name: 'Skjeggagamen Sigurd', price: 380, icon: '🦎', ride: true },
+  { id: 'gris', name: 'Minigris', price: 200, icon: '🐷', ride: true },
+  { id: 'ilder', name: 'Ilder', price: 240, icon: '🦡', ride: true },
+  { id: 'hund', name: 'Bamsehund', price: 260, icon: '🐕' },
+  { id: 'oter', name: 'Oter', price: 300, icon: '🦦', ride: true },
+  { id: 'ragdoll', name: 'Ragdoll-katt', price: 340, icon: '🐈', ride: true },
+  { id: 'skjeggagam', name: 'Skjeggagam', price: 380, icon: '🦎', ride: true },
   { id: 'kattunge', name: 'Kattunge', price: 220, icon: '🐱', ride: true },
-  { id: 'bie', name: 'Humla Hilde', price: 250, icon: '🐝', fly: true },
-  { id: 'rev', name: 'Reven Rikke', price: 280, icon: '🦊' },
+  { id: 'bie', name: 'Humle', price: 250, icon: '🐝', fly: true },
+  { id: 'rev', name: 'Rev', price: 280, icon: '🦊' },
   { id: 'papegoye', name: 'Papegøye', price: 300, icon: '🦜', ride: true },
-  { id: 'ugle', name: 'Ugla Ulf', price: 320, icon: '🦉', ride: true, fly: true },
+  { id: 'ugle', name: 'Ugle', price: 320, icon: '🦉', ride: true, fly: true },
   { id: 'pingvin', name: 'Pingvin', price: 350, icon: '🐧' },
   { id: 'ape', name: 'Apekatt', price: 400, icon: '🐒', ride: true },
-  { id: 'panda', name: 'Pandaen Per', price: 450, icon: '🐼' },
+  { id: 'panda', name: 'Panda', price: 450, icon: '🐼' },
   { id: 'dino', name: 'Mini-T-rex', price: 550, icon: '🦖' },
   { id: 'babycapy', name: 'Baby-Cappy', price: 600, icon: '🤎', ride: true },
-  { id: 'drage', name: 'Dragen Dunder', price: 800, icon: '🐉', ride: true, fly: true },
+  { id: 'drage', name: 'Tordendrage', price: 800, icon: '🐉', ride: true, fly: true },
 ];
 const DEF_SETTINGS = () => ({ math: true, level: 1, ops: { mul: true, div: false, add: false, sub: false }, gfx: 'auto' });
 const G = { points: 0, total: 0, coins: 0, owned: ['klassisk'], skin: 'klassisk', cape: '', hat: '', pet: '', bossesDown: 0,
@@ -1096,6 +1104,31 @@ const band = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.07, 8, 24), new THREE
 band.position.set(0, 1.86, 1.35); band.rotation.x = PI / 2; band.scale.set(0.9, 1.25, 1); cBody.add(band);
 const hatAnchor = new THREE.Group(); hatAnchor.position.set(0, 2.26, 1.3); cBody.add(hatAnchor);
 const MOUTH = new V3(0, 1.45, 2.42);
+// ---- Ragdoll-Cappy (the prize from the cat on the cat tower): cream fur, dark brown points, pointy ears, a bushy tail and blue eyes
+let catMode = 0;   // seconds left as a ragdoll
+const RAGDOLL_SKIN = { id: 'ragdoll', name: 'Ragdoll-Cappy', price: 0, body: 0xf1e4d2, dark: 0x6b4a3a };
+const catBits = new THREE.Group(); catBits.visible = false; cBody.add(catBits);
+function unflop() { P.flop = 0; P.idleT = 0; cBody.rotation.z = 0; for (const l of legs) l.rotation.z = 0; }
+{
+  const blue = new THREE.MeshStandardMaterial({ color: 0x3f9be0, roughness: 0.2 }), earIn = new THREE.MeshStandardMaterial({ color: 0xf2a6b8, roughness: 0.8 });
+  for (const s of [1, -1]) {
+    const ear = cm(CONE, darkMat, s * 0.32, 2.42, 1.08, 0.2, 0.42, 0.13, catBits); ear.rotation.z = -s * 0.3;
+    const inn = cm(CONE, earIn, s * 0.31, 2.4, 1.15, 0.12, 0.3, 0.05, catBits); inn.rotation.z = -s * 0.3;
+    cm(SPH, blue, s * 0.41, 1.93, 1.64, 0.11, 0.11, 0.1, catBits);
+    cm(SPH, blackMat, s * 0.43, 1.93, 1.72, 0.045, 0.075, 0.03, catBits);
+    cm(SPH, glintMat, s * 0.45, 1.98, 1.74, 0.025, 0.025, 0.02, catBits);
+  }
+  cm(SPH, bodyMat, 0, 1.2, 1.55, 0.5, 0.45, 0.32, catBits);   // fluffy white-ish bib
+  const tail = new THREE.Group(); tail.position.set(0, 1.45, -1.45); tail.rotation.x = 0.7; catBits.add(tail); catBits.userData.tail = tail;
+  cm(SPH, darkMat, 0, 0, -0.55, 0.2, 0.2, 0.6, tail); cm(SPH, darkMat, 0, 0, -1.15, 0.24, 0.24, 0.42, tail);
+}
+// the fish Cappy carries in the mouth (free from the fish stall)
+function fishParts(s = 1, x = 0, y = 0, z = 0, ry = 0) {
+  const c = Math.cos(ry), sn = Math.sin(ry), q = (g, col, a, b, d, sx, sy, sz, rx = 0, rz = 0) => part(g, col, x + (a * c + d * sn) * s, y + b * s, z + (-a * sn + d * c) * s, sx * s, sy * s, sz * s, rx, ry, rz);
+  return [q(SPH, 0x90a4ae, 0, 0, 0, 0.13, 0.17, 0.45), q(SPH, 0xe0e6ea, 0, -0.06, 0.05, 0.1, 0.1, 0.36), q(CONE, 0x607d8b, 0, 0, -0.5, 0.05, 0.25, 0.2, PI / 2),
+    q(SPH, 0x111111, 0.1, 0.05, 0.3, 0.035, 0.035, 0.035), q(SPH, 0x111111, -0.1, 0.05, 0.3, 0.035, 0.035, 0.035), q(BOX, 0x546e7a, 0, 0.15, 0, 0.02, 0.12, 0.3)];
+}
+const mouthFish = mergedMesh(fishParts(1.1)); mouthFish.position.set(0, 1.42, 2.55); mouthFish.rotation.y = PI / 2; mouthFish.visible = false; cBody.add(mouthFish);
 
 const tongueMat = new THREE.MeshStandardMaterial({ color: 0xff6b9d, roughness: 0.4 });
 const tongueGeo = new THREE.CylinderGeometry(0.12, 0.15, 1, 8); tongueGeo.translate(0, 0.5, 0); tongueGeo.rotateX(PI / 2);
@@ -1152,7 +1185,9 @@ function skinTex(s) {
 }
 let skinNow = 'klassisk';
 function applySkin(id) {
-  const s = SKINS.find(k => k.id === id) || SKINS[0];
+  if (catMode > 0) id = 'ragdoll';   // the ragdoll prize wins over any skin until it runs out
+  const s = id === 'ragdoll' ? RAGDOLL_SKIN : SKINS.find(k => k.id === id) || SKINS[0];
+  catBits.visible = s.id === 'ragdoll';
   skinNow = s.id;
   const tex = s.pat ? skinTex(s) : furStrokeTex, emisMap = s.pat === 'lava' ? tex : null;
   bodyMat.map = tex; bodyMat.color.setHex(s.pat ? 0xffffff : s.body); darkMat.color.setHex(s.dark);
@@ -1530,6 +1565,7 @@ function updatePowers(dt) {
   if (changed) { refreshHat(); if (!P.powers.konge && P.kingCape) { P.kingCape = false; applyCape(G.cape); } if (P.tornado && activePower() !== 'tornado') releaseTornado(); if (activePower() !== 'sombrero') P.breathing = false; }
   if (P.petRent) { P.petRent.t -= dt; if (P.petRent.t <= 0) { P.petRent = null; applyPet(G.pet); msg('🐾 Lånekompisen dro hjem. Løs flere stykker for å få den igjen!', '#ccc'); } }
   if (P.skinRent) { P.skinRent.t -= dt; if (P.skinRent.t <= 0) { P.skinRent = null; applySkin(G.skin); msg('🎨 Prøve-skinnet er borte', '#ccc'); } }
+  if (catMode > 0) { catMode -= dt; if (catMode <= 0) { catMode = 0; applySkin(P.skinRent ? P.skinRent.id : G.skin); msg('🐈 Du er en capybara igjen! Gi katten på Kattetårnet mer fisk og kos for å bli ragdoll på nytt.', '#ccc'); } }
 }
 const KING_STREAK = 15, KING_TIME = 600;
 function startKing(why = `${KING_STREAK} PÅ RAD!`) {
@@ -1537,7 +1573,7 @@ function startKing(why = `${KING_STREAK} PÅ RAD!`) {
   msg(`👑 ${why} KONGEMAKT i 10 minutter – du flyr og er udødelig!`, '#ffd23f'); sfx('win');
   burst(P.pos.clone().setY(P.pos.y + 1.5), 0xffd23f, 40, 12);
 }
-function clearPowers() { if (P.tornado) releaseTornado(); P.powers = {}; P.pOrder = []; refreshHat(); if (P.kingCape) { P.kingCape = false; applyCape(G.cape); } P.petRent = null; P.skinRent = null; P.beanT = 0; P.breathing = false; P.tornado = false; }
+function clearPowers() { if (P.tornado) releaseTornado(); P.powers = {}; P.pOrder = []; refreshHat(); if (P.kingCape) { P.kingCape = false; applyCape(G.cape); } P.petRent = null; P.skinRent = null; P.beanT = 0; P.breathing = false; P.tornado = false; P.fish = false; mouthFish.visible = false; if (catMode > 0) { catMode = 0; applySkin(G.skin); } }
 let gameOverOn = false;
 function damagePlayer(n, from) {
   if (P.invuln > 0 || gameOverOn || hasPower('konge')) return;
@@ -2085,7 +2121,7 @@ const CAGE_POS = new V3(14, 0.3, 14), CAGEABLE = { bigfoot: 1, raner: 1 };
   const m = mergedMesh(p); m.position.copy(CAGE_POS); scene.add(m);
   const s = textSprite('🔒 BURET', '#37474f', '#ffe14d'); s.scale.set(5, 1.25, 1); s.position.set(CAGE_POS.x, 6.4, CAGE_POS.z); scene.add(s);
   addAABB(CAGE_POS.x - 3.8, CAGE_POS.x + 3.8, 0, 4.8, CAGE_POS.z - 3.8, CAGE_POS.z + 3.8);
-  const bank = textSprite('🏦 BANK', '#0d47a1', '#ffe14d'); bank.scale.set(9, 2.25, 1); bank.position.set(CELL - 24.6, 10, 0); scene.add(bank); fixSign(bank, -PI / 2);
+  const bank = textSprite('🏦 BANK', '#0d47a1', '#ffe14d'); bank.scale.set(9, 2.25, 1); bank.position.set(CELL - 23.2, 7, -13); scene.add(bank); fixSign(bank, -PI / 2);
 }
 function cageEntity(e) {
   if (P.held === e) P.held = null;
@@ -2192,7 +2228,7 @@ for (const d of BOSS_DEFS) {
     state: 'idle', stateT: 0, jumpFrom: new V3(), jumpTo: new V3(), enraged: false, burn: 0 });
 }
 for (let i = 0; i < 4; i++) addEntity('heli', makeHeli(), spawnHeli);
-// Rotte-Ragnar guards a GIANT cheese
+// the rat king guards a GIANT cheese
 {
   const B = bosses.find(b => b.kind === 'rat'), p = [part(WEDGE, 0xffc933, 0, 2.2, 0, 6, 4.4, 6, 0, 0.4, 0)];
   for (let i = 0; i < 14; i++) { const a = rr(0, PI * 2), r = rr(0.5, 3.2); p.push(part(SPH, 0xd99a00, Math.cos(a) * r, 4.42, Math.sin(a) * r, rr(0.3, 0.7), 0.06, rr(0.3, 0.7))); }
@@ -2757,6 +2793,7 @@ function findInteract() {
   if (KART.on) return { kind: 'kartstop', label: '🛑 Stopp', hint: '' };
   if (DRIVE.on) return { kind: 'drivestop', label: '🚪 Ut', hint: '' };
   const si = storeInteract(); if (si) return si;
+  const ci = catInteract(); if (ci) return ci;
   if (Math.hypot(P.pos.x - KART.home.x, P.pos.z - KART.home.z) < 4.5 && P.pos.y < 4) return { kind: 'kart', label: '🏎️ Kjør', hint: `🏎️ Gokart-matte! Trykk ${KEY('R')} for å kjøre` };
   if (nearShop()) return { kind: 'shop', label: '🛒 Butikk', hint: IS_TOUCH ? '🛒 Trykk på Butikk-knappen' : '🛒 Trykk B eller R for å åpne Cappy Shop' };
   const c = tmpV.copy(P.pos).setY(P.pos.y + 1.2);
@@ -2788,6 +2825,10 @@ function doInteract() {
   if (it.kind === 'mini') { startMini(it.g); interact = null; return; }
   if (it.kind === 'kart') { startKart(); interact = null; return; }
   if (it.kind === 'store') { storeBuy(it.it); interact = null; return; }
+  if (it.kind === 'fish') { takeFish(); interact = null; return; }
+  if (it.kind === 'catfish') { catFeed(); interact = null; return; }
+  if (it.kind === 'catkos') { catKos(); interact = null; return; }
+  if (it.kind === 'info') return;
   if (it.kind === 'drivestop') { stopDrive(`🚗 Du parkerte bilen. Trykk ${IS_TOUCH ? 'på bil-knappen' : KEY('R')} ute på gata for å hente den igjen!`); interact = null; return; }
   if (it.kind === 'summon') { startDrive(it.def, P.pos.clone(), camYaw); interact = null; return; }
   if (it.kind === 'kartstop') { stopKart('🏎️ Du parkerte gokarten. Kom tilbake når du vil!'); interact = null; return; }
@@ -3606,7 +3647,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207175548';
+const BUILD = '20261207191939';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -3792,7 +3833,7 @@ function syncRoom() {
   syncBusy = true;
   const r1 = v => Math.round(v * 10) / 10;
   const sbd = Math.min(600, SB.pending); SB.pending -= sbd;   // damage on the super-boss since last time
-  const me = { id: myId, name: nick() || 'Cappy', x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), yaw: r1(P.yaw), skin: P.skinRent ? P.skinRent.id : G.skin, pts: Math.round(G.run.pts), on: running && !gameOverOn ? 1 : 0, sbd,
+  const me = { id: myId, name: nick() || 'Cappy', x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), yaw: r1(P.yaw), skin: catMode > 0 ? 'ragdoll' : P.skinRent ? P.skinRent.id : G.skin, pts: Math.round(G.run.pts), on: running && !gameOverOn ? 1 : 0, sbd,
     // what the others should see: the thing in the tongue, the side-kick, the hat (superpower hat first) and the cape
     held: P.held ? P.held.type : '', pet: P.petRent ? P.petRent.id : (G.pet || ''),
     hat: P.powers.konge > 0 ? 'konge' : (P.pOrder[P.pOrder.length - 1] || G.hat || ''), cape: P.kingCape ? '_konge' : (G.cape || ''),
@@ -3806,11 +3847,14 @@ function syncRoom() {
 }
 setInterval(syncRoom, 3000);
 function makeMate(p) {
-  const s = SKINS.find(k => k.id === p.skin) || SKINS[0], c = s.body, d = s.dark, g = new THREE.Group();
+  const s = p.skin === 'ragdoll' ? RAGDOLL_SKIN : SKINS.find(k => k.id === p.skin) || SKINS[0], c = s.body, d = s.dark, g = new THREE.Group();
   const parts = [part(SPH, c, 0, 1.12, -0.05, 0.9, 0.84, 1.3), part(SPH, c, 0, 1.2, -0.78, 0.86, 0.88, 0.8), part(SPH, c, 0, 1.42, 0.8, 0.66, 0.68, 0.6), part(SPH, c, 0, 1.7, 1.35, 0.55, 0.58, 0.78),
     part(SPH, d, 0, 1.7, 2.04, 0.42, 0.3, 0.42), part(SPH, 0x111111, 0.4, 1.93, 1.62, 0.085, 0.085, 0.085), part(SPH, 0x111111, -0.4, 1.93, 1.62, 0.085, 0.085, 0.085),
     part(SPH, 0xffffff, 0.43, 1.97, 1.66, 0.03, 0.03, 0.03), part(SPH, 0xffffff, -0.37, 1.97, 1.66, 0.03, 0.03, 0.03),
     part(SPH, d, 0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, d, -0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, 0x2a1a12, 0, 1.76, 2.38, 0.16, 0.09, 0.06)];
+  if (s.id === 'ragdoll') for (const k of [1, -1]) parts.push(   // a classmate who is a ragdoll: cat ears, blue eyes and a bushy tail
+    part(CONE, d, k * 0.32, 2.42, 1.08, 0.2, 0.42, 0.13, 0, 0, -k * 0.3), part(SPH, 0x3f9be0, k * 0.41, 1.93, 1.64, 0.11, 0.11, 0.1), part(SPH, 0x111111, k * 0.43, 1.93, 1.72, 0.045, 0.075, 0.03),
+    part(SPH, d, 0, 1.45 + 0.4 + k * 0.15, -1.9 - k * 0.15, 0.21, 0.21, 0.45, 0.7));
   // everything that is Cappy goes in a 'rig', so it can sit in a car (the rig is lifted into the seat)
   const rig = new THREE.Group(); g.add(rig); g.rig = rig;
   const body = mergedMesh(parts); body.castShadow = true; rig.add(body);
@@ -4379,6 +4423,15 @@ function updatePlayer(dt) {
     cBody.rotation.x += (tilt - cBody.rotation.x) * Math.min(1, dt * 6);
     cBody.position.y = 0;
   }
+  // a ragdoll that stands still flops over on its back with the legs sticking out in every direction
+  const still = catMode > 0 && P.grounded && !flying && !P.climbing && hs < 0.4 && !P.held && !P.pulling && !P.swing && !K.up && !K.down && !K.left && !K.right;
+  P.idleT = still ? (P.idleT || 0) + dt : 0;
+  P.flop = (P.flop || 0) + ((P.idleT > 3 ? 1 : 0) - (P.flop || 0)) * Math.min(1, dt * (P.idleT > 3 ? 3 : 12));
+  if (P.flop > 0.005) {
+    const f = P.flop, sp = [[-0.8, 0.9], [-0.5, -0.8], [0.9, 1.0], [0.6, -1.1]];
+    cBody.rotation.z = f * PI * 0.93; cBody.position.y += f * 2.15;
+    for (let i = 0; i < 4; i++) { legs[i].rotation.x += (sp[i][0] + Math.sin(time * 2.2 + i * 1.7) * 0.18 - legs[i].rotation.x) * f; legs[i].rotation.z = f * (sp[i][1] + Math.sin(time * 1.6 + i) * 0.12); }
+  } else if (cBody.rotation.z) unflop();
   for (const hm of [P.hat, cosmeticHat]) { if (hm && hm.userData && hm.userData.spin) hm.userData.spin.rotation.y += dt * (flying ? 30 : 5); if (hm && hm.userData && hm.userData.clock) hm.userData.clock.rotation.z -= dt * 4; }
   updateLooks(dt);
 
@@ -4465,7 +4518,7 @@ function drawMinimap() {
   for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
     const boss = isBossBlock(bx, bz);
     const sp = specialBlock(bx, bz);
-    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'sko' ? '#8d6e63' : sp === 'skjerf' ? '#388e3c' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
+    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'sko' ? '#8d6e63' : sp === 'skjerf' ? '#388e3c' : sp === 'katt' ? '#ad1457' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
     mm.fillRect(bx * CELL - 30, bz * CELL - 30, 60, 60);
   }
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r * S, 0, PI * 2); mm.fill(); };
@@ -4482,6 +4535,7 @@ function drawMinimap() {
   for (const B of bosses) if (B.alive) dot(B.pos.x, B.pos.z, B.super ? 6 : 4, B.super ? '#e040fb' : '#ff2d55');
   for (const g of MINI_SITES) dot(g.pad.x, g.pad.z, 3.5, g.dotCol);
   dot(KART.home.x, KART.home.z, 3.5, '#ffd23f');
+  dot(CAT_TOWER.stall.x, CAT_TOWER.stall.z, 3, '#4fc3f7');   // the fish stall
   for (const s of STORES) dot(s.door.x, s.door.z, 3.5, s.dot);  for (const g of ghosts.values()) if (g.mesh.visible) dot(g.mesh.position.x, g.mesh.position.z, 2.6, '#7dff9b');
   mm.restore();
   mm.setTransform(1, 0, 0, 1, 0, 0);
@@ -4975,6 +5029,123 @@ function storeInteract() {
   return null;
 }
 
+// ---------------------------------------------------------------- the giant ragdoll cat on top of the cat tower
+// She wants cuddles and fish. Fish is free in the fish stall right below the tower.
+// Fish + 3 cuddles = Cappy becomes a ragdoll for 5 minutes. Now and then she flops over on her back with the legs in the air.
+const CAT_K = 4.5, CAT_POS = new V3(CAT_TOWER.x, CAT_TOWER.top, CAT_TOWER.z), CAT_KOS = 3, CAT_TIME = 300;
+const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), tail: new THREE.Group(), legs: [], w: 0, back: false, backT: 0, nextFlop: 30, fed: false, kos: 0, eatT: 0, kosT: 0, sayT: 0, look: 0 };
+{
+  const C = CAT, cr = 0xf3e8d8, wh = 0xfdfaf4, pt = 0x6b4a3a, pk = 0xf2a6b8;
+  C.g.position.copy(CAT_POS); C.g.rotation.y = -PI / 2; C.g.scale.setScalar(CAT_K); scene.add(C.g);   // looks towards the park
+  C.g.add(C.body);
+  C.body.add(mergedMesh([part(SPH, cr, 0, 0, -0.05, 0.56, 0.5, 0.85), part(SPH, wh, 0, -0.12, 0.38, 0.44, 0.42, 0.42), part(SPH, wh, 0, -0.22, -0.05, 0.42, 0.3, 0.62),
+    part(SPH, 0xe2cdb3, 0, 0.2, -0.3, 0.45, 0.32, 0.5)]));
+  C.head.position.set(0, 0.5, 0.78); C.body.add(C.head);
+  C.head.add(mergedMesh([part(SPH, cr, 0, 0, 0, 0.42, 0.37, 0.38), part(SPH, wh, 0, -0.17, 0.1, 0.36, 0.22, 0.3),   // head + fluffy white cheeks
+    part(SPH, pt, 0, 0.02, 0.2, 0.27, 0.24, 0.2),   // the dark face mask
+    part(CONE, pt, 0.24, 0.36, -0.02, 0.15, 0.3, 0.1, 0, 0, -0.35), part(CONE, pt, -0.24, 0.36, -0.02, 0.15, 0.3, 0.1, 0, 0, 0.35),
+    part(CONE, pk, 0.23, 0.34, 0.03, 0.09, 0.2, 0.04, 0, 0, -0.35), part(CONE, pk, -0.23, 0.34, 0.03, 0.09, 0.2, 0.04, 0, 0, 0.35),
+    ...[1, -1].flatMap(s => [part(SPH, 0x3f9be0, s * 0.13, 0.07, 0.34, 0.085, 0.085, 0.06), part(SPH, 0x111111, s * 0.135, 0.07, 0.39, 0.03, 0.06, 0.02), part(SPH, 0xffffff, s * 0.13 + 0.02, 0.1, 0.405, 0.018, 0.018, 0.01),
+      part(SPH, wh, s * 0.05, -0.1, 0.37, 0.06, 0.05, 0.05), ...[0, 1, 2].map(i => part(BOX, 0xffffff, s * 0.27, -0.08 + i * 0.03, 0.34, 0.32, 0.006, 0.006, 0, 0, s * (0.12 - i * 0.12)))]),
+    part(SPH, pk, 0, -0.04, 0.4, 0.045, 0.03, 0.025)]));
+  for (const [x, z] of [[0.27, 0.5], [-0.27, 0.5], [0.3, -0.5], [-0.3, -0.5]]) {
+    const L = new THREE.Group(); L.position.set(x, -0.2, z); C.body.add(L); C.legs.push(L);
+    L.add(mergedMesh([part(SPH, cr, 0, -0.05, 0, 0.2, 0.25, 0.22), part(CYL, cr, 0, -0.4, 0, 0.14, 0.7, 0.14), part(SPH, wh, 0, -0.78, 0.05, 0.17, 0.12, 0.22), part(SPH, pk, 0, -0.86, 0.05, 0.1, 0.03, 0.12)]));
+  }
+  C.tail.position.set(0, 0.1, -0.82); C.body.add(C.tail);
+  C.tail.add(mergedMesh([part(SPH, pt, 0, 0, -0.4, 0.17, 0.17, 0.45), part(SPH, pt, 0, 0, -0.9, 0.21, 0.21, 0.4), part(SPH, 0x5a3b2c, 0, 0, -1.25, 0.18, 0.18, 0.22)]));
+  // speech bubble you can see from far away, and a sign on the tower
+  const bub = textSprite('🐟 Mjau! Fisk og kos, takk! 💕', 'rgba(255,255,255,0.92)', '#ad1457', 512, 64, 'bold 34px Segoe UI, sans-serif');
+  bub.scale.set(26, 3.25, 1); bub.position.set(CAT_POS.x, CAT_POS.y + 15, CAT_POS.z); scene.add(bub); C.bubble = bub;
+  const sg = textSprite('🐈 KATTETÅRNET – katten på toppen vil ha fisk og kos!', '#ad1457', '#fff', 1024, 64, 'bold 34px Segoe UI, sans-serif');
+  sg.scale.set(30, 1.9, 1); scene.add(sg); fixSign(sg, -PI / 2, new V3(CAT_TOWER.x - 23.15, 16, CAT_TOWER.z));
+  // a ring of low railing around the roof, so she does not look like she is about to fall off
+  const rail = new THREE.MeshStandardMaterial({ color: 0xf8bbd0, roughness: 0.7 });
+  for (const [x, z, w, d] of [[0, -11.8, 24, 0.4], [0, 11.8, 24, 0.4], [-11.8, 0, 0.4, 24], [11.8, 0, 0.4, 24]]) {
+    const m = new THREE.Mesh(BOX, rail); m.position.set(CAT_POS.x + x, CAT_POS.y + 0.5, CAT_POS.z + z); m.scale.set(w, 1, d); m.castShadow = true; scene.add(m);
+  }
+  // a cushion and a food bowl
+  const deco = mergedMesh([part(CYL, 0xec407a, 1, 0.15, 0, 4.4, 0.3, 4.4), part(CYL, 0xf48fb1, 1, 0.32, 0, 3.8, 0.12, 3.8), part(CYL, 0x42a5f5, -7, 0.25, 6, 1.1, 0.5, 1.1), part(CYL, 0x1e88e5, -7, 0.48, 6, 0.9, 0.06, 0.9)]);
+  deco.position.copy(CAT_POS); scene.add(deco);
+}
+// the fish stall on the pavement below the tower (faces the park)
+{
+  const s = CAT_TOWER.stall, g = new THREE.Group(); g.position.copy(s); g.rotation.y = -PI / 2; scene.add(g);
+  const p = [part(BOX, 0x8d6e63, 0, 0.55, 0, 4.4, 1.1, 1.3), part(BOX, 0x6d4c41, 0, 0.55, 0.66, 4.4, 1.0, 0.04), part(BOX, 0xe3f2fd, 0, 1.16, 0, 4.0, 0.14, 1.1),
+    ...[[-2.1, -0.6], [2.1, -0.6], [-2.1, 0.6], [2.1, 0.6]].map(([x, z]) => part(CYL, 0xeeeeee, x, 1.6, z, 0.07, 3.2, 0.07))];
+  for (let i = 0; i < 8; i++) p.push(part(BOX, i % 2 ? 0xffffff : 0x1e88e5, -2.1 + i * 0.6, 3.25, 0.15, 0.6, 0.08, 1.9, -0.3));
+  for (let i = 0; i < 7; i++) p.push(...fishParts(0.75, -1.6 + i * 0.53, 1.32, (i % 2 ? 0.2 : -0.2), PI / 2 + rr(-0.25, 0.25)));
+  g.add(mergedMesh(p));
+  const sg = textSprite('🐟 FISKEBOD – gratis fisk til katten! 🐈', '#0277bd', '#fff', 512, 64, 'bold 30px Segoe UI, sans-serif');
+  sg.scale.set(6, 0.75, 1); scene.add(sg); fixSign(sg, -PI / 2, new V3(s.x - 0.75, 3.95, s.z));
+  addAABB(s.x - 0.65, s.x + 0.65, 0, 1.25, s.z - 2.2, s.z + 2.2);
+}
+const CAT_SIT = { by: 0.75, bz: -0.15, bx: -0.6, brz: 0, hy: 0.5, hx: 0.5, hz: 0, legs: [[0.6, 0], [0.6, 0], [-0.97, 0], [-0.97, 0]], tx: 0.6, ty: 0.9 };
+const CAT_BACK = { by: 0.55, bz: 0, bx: 0, brz: PI * 0.96, hy: 0.12, hx: -0.15, hz: 0.35, legs: [[-0.7, 0.8], [-0.9, -0.7], [0.8, 0.9], [0.6, -1.0]], tx: 0, ty: 0.4 };
+const catHeadPos = () => CAT.head.getWorldPosition(new V3());
+function updateCat(dt) {
+  const C = CAT, near = P.pos.distanceTo(CAT_POS) < 420;
+  if (catBits.visible) { const t = catBits.userData.tail; t.rotation.y = Math.sin(time * 2.5) * 0.5; t.rotation.x = 0.7 + Math.sin(time * 1.3) * 0.15; }
+  if (!near) return;
+  // now and then: flop over on the back with the legs in the air
+  if (C.back) { C.backT -= dt; if (C.backT <= 0) { C.back = false; C.nextFlop = time + rr(25, 45); } }
+  else if (time > C.nextFlop && C.eatT <= 0) { C.back = true; C.backT = rr(8, 13); }
+  C.w += ((C.back ? 1 : 0) - C.w) * Math.min(1, dt * 1.6);
+  const e = C.w * C.w * (3 - 2 * C.w), mix = (a, b) => a + (b - a) * e, A = CAT_SIT, B = CAT_BACK;
+  C.body.position.set(0, mix(A.by, B.by), mix(A.bz, B.bz)); C.body.rotation.set(mix(A.bx, B.bx), 0, mix(A.brz, B.brz));
+  C.body.scale.set(1, 1 + Math.sin(time * 2) * 0.02, 1);   // breathing
+  C.eatT -= dt; C.kosT -= dt;
+  // look at Cappy when sitting up
+  const dx = P.pos.x - CAT_POS.x, dz = P.pos.z - CAT_POS.z, dh = Math.hypot(dx, dz);
+  let look = 0; if (dh < 70 && P.pos.y > CAT_POS.y - 30) { look = Math.atan2(dx, dz) - C.g.rotation.y; look = Math.atan2(Math.sin(look), Math.cos(look)); look = clamp(look, -0.9, 0.9) * (1 - e); }
+  C.look += (look - C.look) * Math.min(1, dt * 3);
+  C.head.position.y = mix(A.hy, B.hy);
+  C.head.rotation.set(mix(A.hx, B.hx) + (C.eatT > 0 ? 0.45 + Math.sin(time * 14) * 0.1 : 0), C.look, mix(A.hz, B.hz) + (C.kosT > 0 ? Math.sin(time * 6) * 0.25 : 0));
+  C.legs.forEach((L, i) => { const w = Math.sin(time * 2 + i * 1.7) * 0.15 * e; L.rotation.set(mix(A.legs[i][0], B.legs[i][0]) + w, 0, mix(A.legs[i][1], B.legs[i][1]) + w); });
+  C.tail.rotation.set(mix(A.tx, B.tx), mix(A.ty, B.ty) + Math.sin(time * (C.kosT > 0 ? 6 : 1.3)) * 0.35, 0);
+  if (C.kosT > 0 && Math.random() < dt * 10) emit(catHeadPos().add(tmpV.set(rr(-2, 2), 2, rr(-2, 2))), tmpV2.set(rr(-1, 1), rr(3, 5), rr(-1, 1)), pick([0xff6fa8, 0xff8fc0, 0xffffff]), rr(0.4, 0.8), 1.2, -1);
+  C.bubble.visible = !C.fed || C.kos < CAT_KOS;
+  // Cappy can not walk through her
+  if (dh < 3.6 && P.pos.y > CAT_POS.y - 0.5 && P.pos.y < CAT_POS.y + 6 && !DRIVE.on) { const k = 3.6 / Math.max(dh, 0.01); P.pos.x = CAT_POS.x + dx * k; P.pos.z = CAT_POS.z + dz * k; }
+  if (dh < 30 && Math.abs(P.pos.y - CAT_POS.y) < 6 && time > C.sayT) { C.sayT = time + 30; popup(C.fed ? 'Purr... mer kos? 😻' : 'Mjau! Jeg vil ha kos og fisk! 🐟💕', catHeadPos().setY(CAT_POS.y + 11), '#ff8fc0', 26); }
+}
+function catInteract() {
+  const s = CAT_TOWER.stall;
+  if (Math.hypot(P.pos.x - (s.x - 2.4), P.pos.z - s.z) < 3.8 && P.pos.y < 4)
+    return P.fish ? { kind: 'info', label: '🐟', hint: '🐟 Du har en fisk! Ta den med opp til katten på toppen av Kattetårnet 🐈' }
+      : { kind: 'fish', label: '🐟 Ta fisk', hint: `🐟 Fiskebod – gratis fisk til ragdoll-katten på taket! Trykk ${KEY('R')}` };
+  if (Math.hypot(P.pos.x - CAT_POS.x, P.pos.z - CAT_POS.z) < 8.5 && P.pos.y > CAT_POS.y - 1 && P.pos.y < CAT_POS.y + 9) {
+    if (P.fish && !CAT.fed) return { kind: 'catfish', label: '🐟 Gi fisk', hint: `🐈 Katten lukter fisken! Trykk ${KEY('R')} for å gi den fisk` };
+    const left = Math.max(0, CAT_KOS - CAT.kos);
+    const hint = !CAT.fed ? `😺 Katten vil ha kos og fisk! Kos med ${KEY('R')} – fisken er gratis i fiskeboden nede på bakken 🐟`
+      : `😻 Mett og glad! Kos ${left} gang${left > 1 ? 'er' : ''} til (${KEY('R')})`;
+    return { kind: 'catkos', label: CAT.back ? '😻 Magekos' : '😺 Kos', hint };
+  }
+  return null;
+}
+function takeFish() {
+  P.fish = true; mouthFish.visible = true; sfx('pick');
+  msg('🐟 Du fikk en fisk! Ta den med opp til ragdoll-katten på toppen av Kattetårnet – det høyeste huset i byen 🐈', '#80d8ff');
+}
+function catFeed() {
+  P.fish = false; mouthFish.visible = false; CAT.fed = true; CAT.eatT = 2.4; CAT.back = false; sfx('pick');
+  popup('Nam nam! 🐟😋', catHeadPos().setY(CAT_POS.y + 10), '#ffe082', 30);
+  burst(catHeadPos(), 0x90a4ae, 14, 6, 0.6);
+  catCheck();
+}
+function catKos() {
+  CAT.kos++; CAT.kosT = 1.6; sfx('pick');
+  popup(!CAT.fed && CAT.kos % 2 === 0 ? 'Mjau! Hvor er fisken? 🐟' : pick(['Purrrr 💕', 'Mrrrr 😻', 'Purr purr 💗', 'Mjaaau 💕', 'Kos! 😽']), catHeadPos().setY(CAT_POS.y + 10), '#ff8fc0', 28);
+  catCheck();
+}
+function catCheck() {
+  if (!CAT.fed || CAT.kos < CAT_KOS) return;
+  CAT.fed = false; CAT.kos = 0; CAT.back = true; CAT.backT = 10;   // happy cat: belly up!
+  catMode = CAT_TIME; applySkin('ragdoll');
+  msg(`🐈 Katten er fornøyd – du er en RAGDOLL i 5 minutter! Stå stille litt, så legger du deg på ryggen 😻`, '#ff8fc0'); sfx('win');
+  for (let i = 0; i < 30; i++) emit(tmpV.copy(P.pos).setY(P.pos.y + 1.5), tmpV2.set(rr(-5, 5), rr(4, 10), rr(-5, 5)), pick([0xff6fa8, 0xffffff, 0xf3e8d8]), rr(0.4, 0.9), 1.5, 8);
+}
+
 // ---- driving your own car: ↑ gas, ↓ brake/reverse, ← → steer, Shift = turbo. The tongue still works (click / grab button)!
 function startDrive(def, pos, yaw) {
   if (MG) endMini(); if (KART.on) stopKart();
@@ -5054,7 +5225,7 @@ function updateDrive(dt) {
   P.yaw = D.yaw;
   cappy.position.set(p.x - fx * 0.45, p.y + M.userData.seat + bump, p.z - fz * 0.45); cappy.rotation.set(0, D.yaw, 0);
   for (let i = 0; i < 4; i++) legs[i].rotation.x = i < 2 ? -1.1 : 1.1;
-  cBody.rotation.x = 0; cBody.position.y = 0;
+  cBody.rotation.x = 0; cBody.position.y = 0; if (P.flop) unflop();
   // the camera follows the car, unless you just looked around (to aim the tongue)
   if (as > 3 && time - mouseLookT > 1.2 && time - lastLookT > 1.2) camYaw = lerpAngle(camYaw, D.spd >= 0 ? D.yaw : D.yaw, dt * 2.2);
   if (as > 20 && Math.random() < dt * 10) emit(tmpV.set(p.x - fx * 2.5, 0.5, p.z - fz * 2.5), tmpV2.set(rr(-0.5, 0.5), rr(0.5, 1.2), rr(-0.5, 0.5)), 0x9e9e9e, 0.8, 0.6, -0.5);
@@ -5323,7 +5494,7 @@ function updateKart(dt) {
   P.yaw = head - steer * 0.25;
   cappy.position.copy(P.pos).setY(P.pos.y + 0.55); cappy.rotation.set(0, P.yaw, 0);
   for (let i = 0; i < 4; i++) legs[i].rotation.x = i < 2 ? -1.1 : 1.1;
-  cBody.rotation.x = 0; cBody.position.y = Math.sin(time * 30) * 0.02;
+  cBody.rotation.x = 0; cBody.position.y = Math.sin(time * 30) * 0.02; if (P.flop) unflop();
   camYaw = lerpAngle(camYaw, head, dt * 4);
   updatePowers(dt);
   if (Math.random() < dt * 8) emit(tmpV.copy(P.pos).setY(0.6).addScaledVector(P.vel, -0.12), tmpV2.set(rr(-0.5, 0.5), rr(0.5, 1.2), rr(-0.5, 0.5)), 0x9e9e9e, 0.8, 0.7, -0.5);
@@ -5513,7 +5684,7 @@ function bridgeHint() {
   return BR.q ? `${BR.q.text} = ?` : '👑';
 }
 
-// ---------------------------------------------------------------- SUPER-BOSS: Mega-Trollet Truls – needs at least 2 players together
+// ---------------------------------------------------------------- SUPER-BOSS: Mega-Trollet – needs at least 2 players together
 // Its health is shared by the whole classroom (stored on the Apps Script server). With fewer than 2 players close to him, a shield protects it.
 const SUPER_NEED = 2, ARENA = new V3(0, 0.3, -2 * CELL);
 const SB = { pending: 0, myDmg: 0, fight: null, shieldMsgT: 0 };
@@ -5526,7 +5697,7 @@ let SUPER = null;
     p.push(part(BOX, 0x8d8a80, x, 3, z, 1.6, 6, 1.6, 0, a, 0), part(BOX, 0x6a1b9a, x, 6.3, z, 2, 0.6, 2, 0, a, 0));
   }
   scene.add(mergedMesh(p));
-  const sign = textSprite('👹 Trolls hule – Truls er løs i byen!', '#4a148c', '#fff', 512, 64, 'bold 32px Segoe UI, sans-serif'); sign.scale.set(12, 1.5, 1); sign.position.set(A.x, 9, A.z + 25); scene.add(sign);
+  const sign = textSprite('👹 Trollets hule – trollet er løs i byen!', '#4a148c', '#fff', 512, 64, 'bold 32px Segoe UI, sans-serif'); sign.scale.set(12, 1.5, 1); sign.position.set(A.x, 9, A.z + 25); scene.add(sign);
   const T = [part(CYL, 0x5b6b45, 0.7, 0.9, 0, 0.55, 1.8, 0.55), part(CYL, 0x5b6b45, -0.7, 0.9, 0, 0.55, 1.8, 0.55), part(SPH, 0x4e5d3a, 0.7, 0.15, 0.3, 0.6, 0.3, 0.8), part(SPH, 0x4e5d3a, -0.7, 0.15, 0.3, 0.6, 0.3, 0.8),
     part(SPH, 0x6b7f52, 0, 2.9, 0, 1.6, 1.7, 1.3), part(SPH, 0x8a9a6a, 0, 2.6, 0.6, 1.2, 1.2, 0.9), part(CYL, 0x6d4c41, 0, 1.95, 0, 1.55, 0.6, 1.25),
     part(CYL, 0x6b7f52, 1.75, 2.9, 0.2, 0.4, 2.0, 0.4, 0, 0, 0.45), part(CYL, 0x6b7f52, -1.75, 2.9, 0.2, 0.4, 2.0, 0.4, 0, 0, -0.45), part(SPH, 0x5b6b45, 2.2, 1.9, 0.4, 0.5, 0.5, 0.5), part(SPH, 0x5b6b45, -2.2, 1.9, 0.4, 0.5, 0.5, 0.5),
@@ -5545,14 +5716,14 @@ let SUPER = null;
   const lab = textSprite('MEGA-TROLLET TRULS', '#4a148c', '#ffeb3b'); lab.scale.set(8, 2, 1); lab.position.set(A.x, 24, A.z); scene.add(lab);
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xe040fb, transparent: true, opacity: 0.2, depthWrite: false }));
   beacon.position.set(A.x, 80, A.z); scene.add(beacon);
-  SUPER = { super: true, kind: 'troll', name: 'Mega-Trollet Truls', mesh: g, mat, shield, lab, beacon, tele: new THREE.Object3D(), stars: new THREE.Group(),
+  SUPER = { super: true, kind: 'troll', name: 'Mega-Trollet', mesh: g, mat, shield, lab, beacon, tele: new THREE.Object3D(), stars: new THREE.Group(),
     home: A.clone().setY(0), pos: A.clone().setY(0.3), center: new V3(A.x, 9.5, A.z), top: 0, r: 7, s: S, level: 4, maxHp: 5000, hp: 5000, alive: true,
     shootT: 3, stompT: 4, carT: 4, flash: 0, introduced: false, yaw: 0, state: 'idle', stateT: 0, burn: 0, hover: 0, mathCD: 0, deathT: 0, shieldOn: true,
     legK: null, ev: new Set(), car: null, roarMsgT: 0 };
   g.rotation.order = 'YXZ';   // so leaning forward (x) is in the troll's own frame
   bosses.push(SUPER);
 }
-// ---- Truls walks around the city. His route is the same on every device (fixed seed + shared clock),
+// ---- the troll walks around the city. His route is the same on every device (fixed seed + shared clock),
 // so all players in a class see him in the same place without any extra server traffic.
 // The route is a random walk between street crossings and back again (a loop), one leg every LEG seconds.
 // At every crossing he does something: roars, climbs a house (and jumps down), or smashes a house.
@@ -5567,7 +5738,7 @@ const TR = { LEG: 20, WALK: 9, legs: [], off: 0 };
     const [a, b] = opts[Math.floor(rnd() * opts.length)]; pi = i; pj = j; i = a; j = b; pts.push([i, j]);
   }
   for (let n = pts.length - 2; n >= 0; n--) pts.push(pts[n]);   // walk back the same way: the route is a loop
-  const bossB = new Set(BOSS_DEFS.map(d => d.building));
+  const bossB = new Set([...BOSS_DEFS.map(d => d.building), ...CAT_TOWER.boxes]);   // leaves the boss houses and the cat tower alone
   const roofAt = (x, z) => { let h = 0; for (const b of buildings) if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.top > h) h = b.top; return h; };
   for (let k = 0; k < pts.length - 1; k++) {
     const from = new V3(X(pts[k][0]), 0.3, X(pts[k][1])), to = new V3(X(pts[k + 1][0]), 0.3, X(pts[k + 1][1]));
@@ -5588,7 +5759,7 @@ const TR = { LEG: 20, WALK: 9, legs: [], off: 0 };
   }
 }
 const trClock = () => (Date.now() + TR.off) / 1000;
-// where Truls is at time t: position + what he is doing
+// where the troll is at time t: position + what he is doing
 function trullPose(t, out) {
   const kk = Math.floor(t / TR.LEG), u = t - kk * TR.LEG, nL = TR.legs.length, L = TR.legs[((kk % nL) + nL) % nL];
   out.kk = kk; out.L = L; out.a = u - TR.WALK; out.lean = 0; out.wob = 0; out.face = null;
@@ -5627,7 +5798,7 @@ function addCrack(at, n) {
 }
 const TR_POSE = { p: new V3() };
 const shakeAt = (p, k = 1, R = 140) => { camShake = Math.max(camShake, clamp(1 - P.pos.distanceTo(p) / R, 0, 1) * k); };
-// how many players are close to Truls right now (you + classmates)
+// how many players are close to the troll right now (you + classmates)
 function superCrowd() {
   const R = 70, B = SUPER; let n = Math.hypot(P.pos.x - B.pos.x, P.pos.z - B.pos.z) < R ? 1 : 0;
   for (const p of lastPeers) if (p.on && Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < R) n++;
@@ -5661,7 +5832,7 @@ function superReward(B) {
 // news from the server: shared health, and whether the boss was beaten
 function onSuper(sb) {
   const B = SUPER; if (!B || !sb) return;
-  // the server clock keeps everybody's Truls in the same spot
+  // the server clock keeps the troll in the same spot
   if (sb.now) { const o = sb.now - Date.now(); TR.off = Math.abs(o - TR.off) > 1500 ? o : TR.off + (o - TR.off) * 0.2; }
   if (SB.fight === null) SB.fight = sb.fight;
   else if (sb.fight !== SB.fight) { SB.fight = sb.fight; if (SB.myDmg > 0) superReward(B); else msg(`⚔️ Klassen beseiret ${B.name}!`, '#7dff9b'); SB.myDmg = 0; SB.pending = 0; }
@@ -5749,7 +5920,7 @@ function updateSuper(B, dt) {
   if (hd < 3 && dy > 15 && dy < 22 && P.vel.y < -12) { hitBoss(B, 60, P.pos.clone()); P.vel.y = 22; popup('STOMP!', P.pos.clone().setY(P.pos.y + 3), '#fff', 30); }
   return d;
 }
-// ---- Truls grabs a car from the street, lifts it over his head and throws it at you
+// ---- the troll grabs a car from the street, lifts it over his head and throws it at you
 const TCAR_G = 30;
 function grabCar(B) {
   let best = null, bd = 1e9;
@@ -5804,7 +5975,7 @@ function update(dt) {
   time += dt; uf++;
   edgeTurn(dt);
   if (KART.on) updateKart(dt); else if (DRIVE.on) updateDrive(dt); else updatePlayer(dt);
-  updateStores(dt);
+  updateStores(dt); updateCat(dt);
   updateCamera(dt);
   updateTongue(dt);
   updateHammer(dt); updateLasso(dt); updateChili(dt); updateFrost(dt); updateTornado(dt);
@@ -5814,6 +5985,7 @@ function update(dt) {
   holy.length = 0;
   for (const e of entities) if (e.type === 'ragdoll' && e.mesh.visible && e.state === 'ai') holy.push(e.mesh.position);
   if (petObj && petObj.def.id === 'ragdoll') holy.push(petObj.mesh.position);
+  if (catMode > 0) holy.push(P.pos);   // Ragdoll-Cappy is holy too
   for (const e of entities) {
     if (e.dead) continue;
     if (e.state === 'ai') aiUpdate(e, wdt);
@@ -5865,6 +6037,8 @@ function update(dt) {
     if (P.beanT > 0) fx.push(`🫘 Superfis ${fmtT(P.beanT)}`);
     if (P.petRent) { const d = PETS.find(p => p.id === P.petRent.id); fx.push(`${d.icon} ${d.name} ${fmtT(P.petRent.t)}`); }
     if (P.skinRent) fx.push(`🎨 Prøveskin ${fmtT(P.skinRent.t)}`);
+    if (catMode > 0) fx.push(`🐈 Ragdoll ${fmtT(catMode)}`);
+    if (P.fish) fx.push('🐟 Fisk til katten');
     const html = fx.map(t => `<div>${t}</div>`).join('');
     if ($('effects').innerHTML !== html) $('effects').innerHTML = html;
   }

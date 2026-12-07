@@ -533,7 +533,7 @@ function adminSlettScore(pw, id) {
 }
 
 // ---------------- super-boss ----------------
-// Mega-Trollet Truls har felles liv for hele klasserommet. Når livet er 0, øker «fight» med 1
+// Mega-Trollet har felles liv for hele klasserommet. Når livet er 0, øker «fight» med 1
 // (da får alle som var med premie) og trollet kommer tilbake etter 3 minutter.
 const SB_MAKS = 5000, SB_PAUSE_MS = 3 * 60 * 1000;
 function superBoss_(kode, skade) {
@@ -559,6 +559,6 @@ function superBoss_(kode, skade) {
       } finally { lock.releaseLock(); }
     }
   }
-  // «now» = server clock, so every player sees Truls at the same place on his walk through the city
+  // «now» = server clock, so every player sees trollet at the same place on his walk through the city
   return { hp: sb.hp, max: sb.max, fight: sb.fight, dead: sb.until ? 1 : 0, now: Date.now() };
 }
