@@ -138,6 +138,7 @@
     #hpwrap { top: 76px; left: 10px; width: 150px; height: 12px; }
     #status { top: 92px; left: 10px; font-size: 12px; }
     #minimap { width: 110px; height: 110px; top: 8px; right: 8px; }
+    #roomHud { top: 124px; right: 8px; font-size: 11px; padding: 3px 7px; }
     #msgs { font-size: 17px; top: 56px; }
     #hint { font-size: 15px; bottom: 80px; }
     #combo { font-size: 22px; bottom: 120px; }
@@ -3636,7 +3637,7 @@ function endRun(kind) {
   else if (n) { lastEntry = recordRun(lastRun, n); $('hsMsg').textContent = `🏆 Lagret på highscorelista som «${n}»!`; $('nameRow').classList.add('hidden'); }
   else { $('hsMsg').textContent = 'Skriv kallenavnet ditt for å komme på highscorelista:'; $('nameRow').classList.remove('hidden'); }
   renderHS($('hsOver')); renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsOver')));
-  $('over').classList.remove('hidden'); sfx(kind === 'dead' ? 'boss' : 'win');
+  $('over').classList.remove('hidden'); sfx(kind === 'dead' ? 'boss' : 'win'); renderRoomHud();
 }
 function gameOver() { endRun('dead'); }
 $('hsSave').addEventListener('click', () => {
@@ -3776,14 +3777,31 @@ function onPeers(list) {
   if ($('roomOn')) $('roomOn').textContent = `${lastPeers.length + 1} i klasserommet nå (${on + (running ? 1 : 0)} spiller)`;
   renderRoomHud();
 }
+// live scoreboard while playing: who is playing in the classroom right now, and today's top list with YOUR current run slotted in
 function renderRoomHud() {
   const h = $('roomHud');
-  if (!room || !HAS_SERVER || !running) { h.classList.add('hidden'); return; }
+  if (!running || gameOverOn) { h.classList.add('hidden'); return; }
   h.classList.remove('hidden'); h.innerHTML = '';
-  const all = [{ name: (nick() || 'Cappy') + ' (deg)', pts: Math.round(G.run.pts), me: true }, ...lastPeers.filter(p => p.on)].sort((a, b) => b.pts - a.pts);
-  const t = document.createElement('div'); t.style.fontWeight = '800'; t.textContent = `🏫 ${room} · ${all.length} spiller nå`; h.appendChild(t);
-  all.slice(0, 6).forEach((p, i) => { const d = document.createElement('div'); d.textContent = `${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${p.name} ⭐ ${p.pts}`; if (p.me) d.style.color = '#ffe14d'; h.appendChild(d); });
+  const line = (text, o = {}) => { const d = document.createElement('div'); d.textContent = text; if (o.b) d.style.fontWeight = '800'; if (o.c) d.style.color = o.c; if (o.top) d.style.marginTop = '4px'; h.appendChild(d); };
+  const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
+  const myPts = Math.round(G.run.pts), meName = (nick() || 'Cappy') + ' (deg)';
+  if (room && HAS_SERVER) {
+    const all = [{ name: meName, pts: myPts, me: true }, ...lastPeers.filter(p => p.on)].sort((a, b) => b.pts - a.pts);
+    line(`🏫 ${room} · ${all.length} spiller nå`, { b: true });
+    all.slice(0, 5).forEach((p, i) => line(`${medal(i)} ${p.name} ⭐ ${p.pts}`, { c: p.me ? '#ffe14d' : '' }));
+  }
+  // today's best (the class list in a classroom, otherwise the whole world; only your own list without a server)
+  const td = todayStr();
+  const today = HAS_SERVER ? (globalHS ? (room ? (globalHS.rToday || []) : (globalHS.today || [])) : null) : localHS().filter(e => e.date === td);
+  if (!today) return;
+  const list = [...today.slice(0, 3).map(e => ({ name: e.name, pts: e.pts })), { name: meName, pts: myPts, me: true }].sort((a, b) => b.pts - a.pts);
+  line(room && HAS_SERVER ? '🏆 Klassens beste i dag' : HAS_SERVER ? '🌍 Dagens beste i verden' : '🏆 Dine beste i dag', { b: true, top: !!(room && HAS_SERVER) });
+  const meAt = list.findIndex(p => p.me);
+  list.slice(0, 3).forEach((p, i) => line(`${medal(i)} ${p.name} ⭐ ${p.pts}`, { c: p.me ? '#ffe14d' : '' }));
+  if (meAt >= 3) line(`Du ⭐ ${myPts} · ${list[2].pts - myPts + 1} til pallen!`, { c: '#ffe14d' });
 }
+// fetch the top lists again now and then while playing, so the live board follows what the others are doing
+setInterval(() => { if (running && !gameOverOn && !document.hidden && HAS_SERVER) loadGlobalHS(); }, 30000);
 function updateGhosts(dt) {
   for (const g of ghosts.values()) {
     const vis = g.mesh.visible;
@@ -4929,7 +4947,7 @@ function update(dt) {
     : pw === 'cowboy' ? `🤠 Lasso: ${P.lasso ? 'i bruk' : `klar (${KEY('Q')})`}`
     : pw === 'frost' ? `❄️ Frost-snøball: ${snow.on ? 'flyr...' : `klar (${KEY('Q')})`}`
     : pw === 'tornado' ? `🌪️ Tornado: ${P.tornado ? `${orbiters.length} ting i lufta – slipp ${KEY('Q')}!` : `hold ${KEY('Q')}`}` : '';
-  if (uf % 60 === 0 && room) renderRoomHud();
+  if (uf % 30 === 0) renderRoomHud();
   if (uf % 10 === 0) {
     const fx = [];
     for (const k of P.pOrder) fx.push(`${CAPS[k].icon} ${CAPS[k].name} ${fmtT(P.powers[k])}`);
