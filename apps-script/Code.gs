@@ -533,10 +533,14 @@ function adminSlettScore(pw, id) {
 // ---------------- super-boss ----------------
 // Mega-Trollet Truls har felles liv for hele klasserommet. Når livet er 0, øker «fight» med 1
 // (da får alle som var med premie) og trollet kommer tilbake etter 3 minutter.
-const SB_MAKS = 2000, SB_PAUSE_MS = 3 * 60 * 1000;
+const SB_MAKS = 5000, SB_PAUSE_MS = 3 * 60 * 1000;
 function superBoss_(kode, skade) {
   const cache = CacheService.getScriptCache(), key = 'sb_' + kode;
-  const les = () => JSON.parse(cache.get(key) || 'null') || { hp: SB_MAKS, max: SB_MAKS, fight: 1, until: 0 };
+  const les = () => {
+    const sb = JSON.parse(cache.get(key) || 'null') || { hp: SB_MAKS, max: SB_MAKS, fight: 1, until: 0 };
+    if (sb.max !== SB_MAKS) { sb.hp = Math.round(sb.hp / sb.max * SB_MAKS); sb.max = SB_MAKS; }   // max health was changed
+    return sb;
+  };
   let sb = les();
   const now = Date.now();
   if ((sb.until && now >= sb.until) || (skade > 0 && !sb.until)) {
@@ -553,5 +557,6 @@ function superBoss_(kode, skade) {
       } finally { lock.releaseLock(); }
     }
   }
-  return { hp: sb.hp, max: sb.max, fight: sb.fight, dead: sb.until ? 1 : 0 };
+  // «now» = server clock, so every player sees Truls at the same place on his walk through the city
+  return { hp: sb.hp, max: sb.max, fight: sb.fight, dead: sb.until ? 1 : 0, now: Date.now() };
 }

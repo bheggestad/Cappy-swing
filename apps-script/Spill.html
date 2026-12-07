@@ -233,7 +233,7 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
     <div style="font-size:17px;font-weight:700;margin:2px 0 6px;opacity:.95">Laget av Viljar Hatlevoll Heggestad</div>
     <p>Cappy the Capybara har en tunge som kan strekke seg <b>uendelig langt</b>!<br>
     Løs mattestykker 🧮 for mynter, superkrefter og premier. <b>Tre riktige på rad = premiekiste!</b><br>
-    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🤫 Et sted i byen skjuler det seg en <b>hemmelig inngang</b> – den som finner den og kommer seg over, får KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
+    Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🤫 Et sted i byen skjuler det seg en <b>hemmelig inngang</b> – den som finner den og kommer seg over, får KONGEMAKT! ⚔️ <b>Mega-Trollet Truls</b> (lilla prikk) går løs i byen, kaster biler og klatrer på hus – han må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
       <div id="lockNote" class="hidden" style="font-size:13px;color:#ffe680">🔒 Matte, nivå og regnearter styres av læreren i dette klasserommet</div>
@@ -3591,7 +3591,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207111137';
+const BUILD = '20261207134946';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -4386,6 +4386,7 @@ function updateTongue(dt) {
 }
 
 // ---------------------------------------------------------------- camera
+let camShake = 0;   // 0..1, set by big hits (the troll smashing houses)
 function updateCamera(dt) {
   camAutoFollow(dt);
   const right = new V3(-Math.cos(camYaw), 0, Math.sin(camYaw));
@@ -4398,6 +4399,7 @@ function updateCamera(dt) {
   if (hit) dist = Math.max(1.2, hit.t - 0.4);
   camera.position.copy(target).addScaledVector(back, dist);
   camera.position.y = Math.max(camera.position.y, groundH(camera.position.x, camera.position.z) + 0.4);
+  if (camShake > 0) { camShake = Math.max(0, camShake - dt * 1.8); const s = camShake * camShake * 1.2; camera.position.x += rr(-s, s); camera.position.y += rr(-s, s); camera.position.z += rr(-s, s); }
   camera.lookAt(tmpV.copy(camera.position).add(f));
   camera.getWorldDirection(camDir);
   const sp = P.vel.length();
@@ -5051,7 +5053,7 @@ function bridgeHint() {
 }
 
 // ---------------------------------------------------------------- SUPER-BOSS: Mega-Trollet Truls – needs at least 2 players together
-// Its health is shared by the whole classroom (stored on the Apps Script server). With fewer than 2 players in the arena, a shield protects it.
+// Its health is shared by the whole classroom (stored on the Apps Script server). With fewer than 2 players close to him, a shield protects it.
 const SUPER_NEED = 2, ARENA = new V3(0, 0.3, -2 * CELL);
 const SB = { pending: 0, myDmg: 0, fight: null, shieldMsgT: 0 };
 let SUPER = null;
@@ -5063,7 +5065,7 @@ let SUPER = null;
     p.push(part(BOX, 0x8d8a80, x, 3, z, 1.6, 6, 1.6, 0, a, 0), part(BOX, 0x6a1b9a, x, 6.3, z, 2, 0.6, 2, 0, a, 0));
   }
   scene.add(mergedMesh(p));
-  const sign = textSprite('⚔️ SUPER-BOSS – minst 2 spillere!', '#4a148c', '#fff', 512, 64, 'bold 34px Segoe UI, sans-serif'); sign.scale.set(12, 1.5, 1); sign.position.set(A.x, 9, A.z + 25); scene.add(sign);
+  const sign = textSprite('👹 Trolls hule – Truls er løs i byen!', '#4a148c', '#fff', 512, 64, 'bold 32px Segoe UI, sans-serif'); sign.scale.set(12, 1.5, 1); sign.position.set(A.x, 9, A.z + 25); scene.add(sign);
   const T = [part(CYL, 0x5b6b45, 0.7, 0.9, 0, 0.55, 1.8, 0.55), part(CYL, 0x5b6b45, -0.7, 0.9, 0, 0.55, 1.8, 0.55), part(SPH, 0x4e5d3a, 0.7, 0.15, 0.3, 0.6, 0.3, 0.8), part(SPH, 0x4e5d3a, -0.7, 0.15, 0.3, 0.6, 0.3, 0.8),
     part(SPH, 0x6b7f52, 0, 2.9, 0, 1.6, 1.7, 1.3), part(SPH, 0x8a9a6a, 0, 2.6, 0.6, 1.2, 1.2, 0.9), part(CYL, 0x6d4c41, 0, 1.95, 0, 1.55, 0.6, 1.25),
     part(CYL, 0x6b7f52, 1.75, 2.9, 0.2, 0.4, 2.0, 0.4, 0, 0, 0.45), part(CYL, 0x6b7f52, -1.75, 2.9, 0.2, 0.4, 2.0, 0.4, 0, 0, -0.45), part(SPH, 0x5b6b45, 2.2, 1.9, 0.4, 0.5, 0.5, 0.5), part(SPH, 0x5b6b45, -2.2, 1.9, 0.4, 0.5, 0.5, 0.5),
@@ -5083,14 +5085,91 @@ let SUPER = null;
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xe040fb, transparent: true, opacity: 0.2, depthWrite: false }));
   beacon.position.set(A.x, 80, A.z); scene.add(beacon);
   SUPER = { super: true, kind: 'troll', name: 'Mega-Trollet Truls', mesh: g, mat, shield, lab, beacon, tele: new THREE.Object3D(), stars: new THREE.Group(),
-    home: A.clone().setY(0), pos: A.clone().setY(0.3), center: new V3(A.x, 9.5, A.z), top: 0, r: 7, s: S, level: 3, maxHp: 2000, hp: 2000, alive: true,
-    shootT: 3, stompT: 4, flash: 0, introduced: false, yaw: 0, state: 'idle', stateT: 0, burn: 0, hover: 0, mathCD: 0, deathT: 0, shieldOn: true };
+    home: A.clone().setY(0), pos: A.clone().setY(0.3), center: new V3(A.x, 9.5, A.z), top: 0, r: 7, s: S, level: 4, maxHp: 5000, hp: 5000, alive: true,
+    shootT: 3, stompT: 4, carT: 4, flash: 0, introduced: false, yaw: 0, state: 'idle', stateT: 0, burn: 0, hover: 0, mathCD: 0, deathT: 0, shieldOn: true,
+    legK: null, ev: new Set(), car: null, roarMsgT: 0 };
+  g.rotation.order = 'YXZ';   // so leaning forward (x) is in the troll's own frame
   bosses.push(SUPER);
 }
-// how many players are in the arena right now (you + classmates)
+// ---- Truls walks around the city. His route is the same on every device (fixed seed + shared clock),
+// so all players in a class see him in the same place without any extra server traffic.
+// The route is a random walk between street crossings and back again (a loop), one leg every LEG seconds.
+// At every crossing he does something: roars, climbs a house (and jumps down), or smashes a house.
+const TR = { LEG: 20, WALK: 9, legs: [], off: 0 };
+{
+  let s = 20240607;
+  const rnd = () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const X = i => (i + 0.5) * CELL;
+  let i = 0, j = -2, pi = 99, pj = 99; const pts = [[i, j]];
+  for (let n = 0; n < 120; n++) {
+    const opts = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= -N && a <= N - 1 && b >= -N && b <= N - 1 && !(a === pi && b === pj));
+    const [a, b] = opts[Math.floor(rnd() * opts.length)]; pi = i; pj = j; i = a; j = b; pts.push([i, j]);
+  }
+  for (let n = pts.length - 2; n >= 0; n--) pts.push(pts[n]);   // walk back the same way: the route is a loop
+  const bossB = new Set(BOSS_DEFS.map(d => d.building));
+  const roofAt = (x, z) => { let h = 0; for (const b of buildings) if (x > b.minX && x < b.maxX && z > b.minZ && z < b.maxZ && b.top > h) h = b.top; return h; };
+  for (let k = 0; k < pts.length - 1; k++) {
+    const from = new V3(X(pts[k][0]), 0.3, X(pts[k][1])), to = new V3(X(pts[k + 1][0]), 0.3, X(pts[k + 1][1]));
+    const near = buildings.filter(b => b.minY === 0 && !bossB.has(b) && Math.hypot(Math.max(b.minX - to.x, 0, to.x - b.maxX), Math.max(b.minZ - to.z, 0, to.z - b.maxZ)) < 30);
+    const r = rnd(), b = near.length ? near[Math.floor(rnd() * near.length)] : null;
+    let act = 'roar';
+    if (b && r < 0.35 && b.top <= 170) act = 'climb'; else if (b && r < 0.65) act = 'smash';
+    const L = { from, to, act };
+    if (act !== 'roar') {
+      const wall = new V3(clamp(to.x, b.minX, b.maxX), 0.3, clamp(to.z, b.minZ, b.maxZ));
+      const n = to.clone().sub(wall).setY(0); if (n.lengthSq() < 0.01) n.set(1, 0, 0); n.normalize();
+      Object.assign(L, { b, wall, n, climb: wall.clone().addScaledVector(n, 4), punch: wall.clone().addScaledVector(n, 7) });
+      let roof = wall.clone().addScaledVector(n, -6);
+      if (roofAt(roof.x, roof.z) > b.top + 0.1) roof = wall.clone().addScaledVector(n, -3);
+      L.roof = roof; L.H = Math.max(b.top, roofAt(roof.x, roof.z));
+    }
+    TR.legs.push(L);
+  }
+}
+const trClock = () => (Date.now() + TR.off) / 1000;
+// where Truls is at time t: position + what he is doing
+function trullPose(t, out) {
+  const kk = Math.floor(t / TR.LEG), u = t - kk * TR.LEG, nL = TR.legs.length, L = TR.legs[((kk % nL) + nL) % nL];
+  out.kk = kk; out.L = L; out.a = u - TR.WALK; out.lean = 0; out.wob = 0; out.face = null;
+  const ss = x => x * x * (3 - 2 * x), mix = (A, B, f) => out.p.lerpVectors(A, B, clamp(f, 0, 1));
+  if (u < TR.WALK) { const f = ss(u / TR.WALK); mix(L.from, L.to, f); out.ph = 'walk'; out.face = Math.atan2(L.to.x - L.from.x, L.to.z - L.from.z); out.wob = Math.sin(u * 5) * 0.08; return out; }
+  const a = out.a;
+  if (L.act === 'roar') { out.p.copy(L.to); out.ph = 'roar'; return out; }
+  if (L.act === 'smash') {
+    if (a < 1.2) { mix(L.to, L.punch, ss(a / 1.2)); out.ph = 'walk'; out.face = Math.atan2(-L.n.x, -L.n.z); return out; }
+    if (a < 9.5) { out.p.copy(L.punch); out.ph = 'smash'; out.face = Math.atan2(-L.n.x, -L.n.z); out.lean = Math.max(0, Math.sin(((a - 1.2) % 1.4) / 1.4 * PI * 2)) * 0.4; return out; }
+    mix(L.punch, L.to, ss((a - 9.5) / 1.5)); out.ph = 'walk'; return out;
+  }
+  // climb
+  if (a < 1.2) { mix(L.to, L.climb, ss(a / 1.2)); out.ph = 'walk'; out.face = Math.atan2(-L.n.x, -L.n.z); return out; }
+  if (a < 5.2) { out.p.copy(L.climb); out.p.y = 0.3 + (L.H - 4) * ((a - 1.2) / 4); out.ph = 'climb'; out.face = Math.atan2(-L.n.x, -L.n.z); out.lean = 0.25; out.wob = Math.sin(a * 9) * 0.15; return out; }
+  if (a < 6) { const f = (a - 5.2) / 0.8; mix(L.climb, L.roof, f); out.p.y = L.H - 4 * (1 - f) + Math.sin(f * PI) * 4; out.ph = 'climb'; out.face = Math.atan2(-L.n.x, -L.n.z); return out; }
+  if (a < 9.8) { out.p.copy(L.roof); out.p.y = L.H; out.ph = 'roof'; return out; }
+  const f = Math.min(1, (a - 9.8) / 1.15); mix(L.roof, L.to, f); out.p.y = L.H * (1 - f) + 0.3 * f + Math.sin(f * PI) * 14; out.ph = 'jump'; return out;
+}
+// cracks left on the walls he punches (a small pool that is reused)
+const CRACKS = [];
+{
+  const tex = canvasTex(128, 128, g => {
+    g.fillStyle = 'rgba(25,20,18,0.85)'; g.beginPath();
+    for (let i = 0; i < 14; i++) { const a = i / 14 * PI * 2, r = 30 + Math.random() * 30; g.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); }
+    g.fill(); g.strokeStyle = 'rgba(20,15,12,0.9)'; g.lineWidth = 3;
+    for (let i = 0; i < 9; i++) { const a = Math.random() * PI * 2; g.beginPath(); g.moveTo(64, 64); g.lineTo(64 + Math.cos(a) * 64, 64 + Math.sin(a) * 64); g.stroke(); }
+  }, false);
+  const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, side: THREE.DoubleSide });
+  for (let i = 0; i < 30; i++) { const m = new THREE.Mesh(PLANE1, mat); m.visible = false; m.scale.setScalar(9); scene.add(m); CRACKS.push(m); }
+}
+let crackI = 0;
+function addCrack(at, n) {
+  const m = CRACKS[crackI++ % CRACKS.length];
+  m.position.copy(at).addScaledVector(n, 0.15); m.rotation.set(0, Math.atan2(n.x, n.z), rr(0, 6)); m.scale.setScalar(rr(7, 11)); m.visible = true;
+}
+const TR_POSE = { p: new V3() };
+const shakeAt = (p, k = 1, R = 140) => { camShake = Math.max(camShake, clamp(1 - P.pos.distanceTo(p) / R, 0, 1) * k); };
+// how many players are close to Truls right now (you + classmates)
 function superCrowd() {
-  const R = 75; let n = Math.hypot(P.pos.x - ARENA.x, P.pos.z - ARENA.z) < R ? 1 : 0;
-  for (const p of lastPeers) if (p.on && Math.hypot(p.x - ARENA.x, p.z - ARENA.z) < R) n++;
+  const R = 70, B = SUPER; let n = Math.hypot(P.pos.x - B.pos.x, P.pos.z - B.pos.z) < R ? 1 : 0;
+  for (const p of lastPeers) if (p.on && Math.hypot(p.x - B.pos.x, p.z - B.pos.z) < R) n++;
   return n;
 }
 function superDmg(B, n, at) {
@@ -5103,11 +5182,13 @@ function hitSuper(B, dmg, at) {
     B.flash = 0.4; burst(at, 0x80d8ff, 10, 8); sfx('hit', 0.2);
     if (time > SB.shieldMsgT) {
       SB.shieldMsgT = time + 5;
-      msg(room && HAS_SERVER ? `🛡️ Skjoldet holder! Dere må være minst ${SUPER_NEED} i arenaen samtidig – hent en klassekamerat!` : '🛡️ Super-bossen kan bare tas av flere sammen! Bli med i et klasserom (på startskjermen) og kom hit sammen.', '#80d8ff');
+      msg(room && HAS_SERVER ? `🛡️ Skjoldet holder! Dere må være minst ${SUPER_NEED} nær trollet samtidig – hent en klassekamerat!` : '🛡️ Super-bossen kan bare tas av flere sammen! Bli med i et klasserom (på startskjermen) og jakt på ham sammen.', '#80d8ff');
     }
     return;
   }
-  superDmg(B, Math.round(dmg), at);
+  // tough skin: everything does less damage, and nothing while he is climbing high up a wall
+  if (B.pose === 'climb' && B.pos.y > 12) { burst(at, 0x9e9e9e, 6, 6); popup('🧗 for høyt!', at.clone().setY(at.y + 2), '#cfd8dc', 22); return; }
+  superDmg(B, Math.max(1, Math.round(dmg * 0.6)), at);
 }
 function superReward(B) {
   addPoints(10000, B.center.clone().setY(B.center.y + 4), 'SUPER-BOSS BESEIRET!', true);
@@ -5119,49 +5200,140 @@ function superReward(B) {
 // news from the server: shared health, and whether the boss was beaten
 function onSuper(sb) {
   const B = SUPER; if (!B || !sb) return;
+  // the server clock keeps everybody's Truls in the same spot
+  if (sb.now) { const o = sb.now - Date.now(); TR.off = Math.abs(o - TR.off) > 1500 ? o : TR.off + (o - TR.off) * 0.2; }
   if (SB.fight === null) SB.fight = sb.fight;
   else if (sb.fight !== SB.fight) { SB.fight = sb.fight; if (SB.myDmg > 0) superReward(B); else msg(`⚔️ Klassen beseiret ${B.name}!`, '#7dff9b'); SB.myDmg = 0; SB.pending = 0; }
   B.maxHp = sb.max || B.maxHp;
   const alive = !sb.dead;
   if (B.alive && !alive) { B.alive = false; B.deathT = 0; B.beacon.visible = false; }
-  if (!B.alive && alive) { B.alive = true; B.mesh.visible = true; B.mesh.scale.setScalar(B.s); B.beacon.visible = true; B.introduced = false; msg(`⚠️ ${B.name} er tilbake i arenaen!`, '#ff8080'); }
+  if (!B.alive && alive) { B.alive = true; B.mesh.visible = true; B.mesh.scale.setScalar(B.s); B.beacon.visible = true; B.introduced = false; msg(`⚠️ ${B.name} er løs i byen igjen! Se etter den lilla prikken på kartet.`, '#ff8080'); }
   B.hp = alive ? Math.max(1, sb.hp - SB.pending) : 0;
 }
 function updateSuper(B, dt) {
-  const d = P.pos.distanceTo(B.center);
+  let d = P.pos.distanceTo(B.center);
   B.mathCD -= dt; B.flash = Math.max(0, B.flash - dt * 4);
   B.shieldOn = superCrowd() < SUPER_NEED;
   B.shield.visible = B.alive && B.shieldOn; B.lab.visible = B.alive;
   if (B.shield.visible) { B.shield.material.opacity = 0.14 + 0.08 * Math.sin(time * 3); B.shield.rotation.y += dt * 0.3; }
   B.mat.emissiveIntensity = B.flash;
   if (!B.alive) {
+    if (B.car) { B.car.e.state = 'rest'; recycle(B.car.e); B.car = null; }
     if (B.deathT < 1.5) { B.deathT += dt; B.mesh.scale.setScalar(B.s * Math.max(0, 1 - B.deathT / 1.5)); B.mesh.rotation.y += dt * 8; if (B.deathT >= 1.5) B.mesh.visible = false; }
     return d;
   }
-  if (d < 130) B.yaw = lerpAngle(B.yaw, Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z), dt * 1.5);
-  B.mesh.rotation.set(0, B.yaw, 0);
-  B.mesh.position.set(B.pos.x, 0.3 + Math.abs(Math.sin(time * 1.6)) * 0.3, B.pos.z);
-  B.center.set(B.pos.x, 9.5, B.pos.z);
-  if (!B.introduced && d < 110) {
-    B.introduced = true; sfx('boss');
-    msg(`👹 ${B.name}: «HOHOHO! Ingen liten capybara klarer meg ALENE!»`, '#ff8080');
-    if (!room) setTimeout(() => msg('🛡️ Super-bossen må tas av minst 2 spillere sammen – bli med i et klasserom!', '#80d8ff'), 2500);
-  }
-  if (d > 110 || !playing()) return d;
-  B.shootT -= dt;
-  if (B.shootT <= 0) { B.shootT = rr(2.2, 3.2); shootOrb(B, -0.15); shootOrb(B, 0.15); }
+  // ---- where is he on his walk through the city?
+  const T = trullPose(trClock(), TR_POSE), L = T.L, a = T.a;
+  if (B.legK !== T.kk) { B.legK = T.kk; B.ev.clear(); }
+  const once = (k, at) => a >= at && !B.ev.has(k) && (B.ev.add(k), a < at + 0.6);   // each event fires once per leg (skipped if we were away)
+  B.pos.copy(T.p); B.pose = T.ph; B.home.copy(B.pos); B.top = B.pos.y;
   const hd = Math.hypot(P.pos.x - B.pos.x, P.pos.z - B.pos.z);
-  if (hd < 14 && P.pos.y < 4) {
-    B.stompT -= dt;
-    if (B.stompT <= 0) {
-      B.stompT = 3.5; shockwave(B.pos.clone().setY(0.6), 0xe040fb); burst(B.pos.clone().setY(0.6), 0x8d6e63, 30, 14); sfx('boss', 0.3);
-      if (hd < 12) { damagePlayer(16, B.pos); tmpV.set(P.pos.x - B.pos.x, 0, P.pos.z - B.pos.z).normalize(); P.vel.x += tmpV.x * 18; P.vel.z += tmpV.z * 18; P.vel.y = 12; }
+  const wantFace = T.face !== null && !(hd < 45 && (T.ph === 'walk' || T.ph === 'roar')) ? T.face : Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z);
+  B.yaw = lerpAngle(B.yaw, wantFace, dt * (T.ph === 'climb' ? 8 : 3));
+  B.mesh.rotation.set(T.lean, B.yaw, T.wob);
+  const bob = T.ph === 'walk' ? Math.abs(Math.sin(time * 5)) * 0.7 : T.ph === 'roof' || T.ph === 'roar' ? Math.abs(Math.sin(time * 1.6)) * 0.3 : 0;
+  B.mesh.position.set(B.pos.x, B.pos.y + bob, B.pos.z);
+  B.center.set(B.pos.x, B.pos.y + 9.2, B.pos.z);
+  B.shield.position.set(B.pos.x, B.pos.y + 9, B.pos.z); B.lab.position.set(B.pos.x, B.pos.y + 24, B.pos.z); B.beacon.position.set(B.pos.x, B.pos.y + 80, B.pos.z);
+  const near = hd < 150, act = near && playing();
+  // footsteps shake the ground a little
+  if (T.ph === 'walk' && near && Math.sin(time * 5) * Math.sin((time - dt) * 5) <= 0) shakeAt(B.pos, 0.18, 90);
+  // ---- climbing: rubble falls off the wall
+  if (T.ph === 'climb' && near && Math.random() < dt * 8) emit(tmpV.copy(L.wall).setY(B.pos.y + rr(0, 6)), tmpV2.set(L.n.x * rr(2, 5), rr(0, 3), L.n.z * rr(2, 5)), pick([0x8d8a80, 0x6d6a62, 0xbdb9b0]), rr(0.6, 1.4), 1.6, 25);
+  if (L.act === 'climb' && once('top', 6.2) && near) { shockwave(B.pos.clone().setY(B.pos.y + 0.5), 0xe040fb); sfx('boss', 0.4); shakeAt(B.pos, 0.5); if (act && hd < 130 && time > B.roarMsgT) { B.roarMsgT = time + 25; msg(`👹 ${B.name} har klatret opp på et hus! «HOHOHO, kom og ta meg!»`, '#ff8080'); } }
+  if (L.act === 'climb' && once('land', 10.9) && near) {
+    const at = L.to.clone().setY(0.6); shockwave(at, 0xe040fb); shockwave(at.clone().setY(1.5), 0xffffff); burst(at, 0x8d6e63, 40, 18, 1.5); sfx('boss', 0.5); shakeAt(at, 1, 160);
+    if (act && hd < 18 && P.pos.y < 6) { damagePlayer(24, at); P.vel.y = 16; }
+  }
+  // ---- smashing a house: punches, rubble, glass and cracks in the wall
+  if (L.act === 'smash' && T.ph === 'smash') {
+    const pi = Math.floor((a - 1.2) / 1.4);
+    if (once('p' + pi, 1.2 + pi * 1.4 + 0.35) && near) {
+      const hit = L.wall.clone().setY(rr(4, 16)); hit.x += L.n.z * rr(-6, 6); hit.z += L.n.x * rr(-6, 6);
+      burst(hit, 0x9e9a90, 18, 14, 1.4); burst(hit, 0x9fc3e6, 10, 12, 0.7); burst(hit, 0x5d4037, 6, 8, 2);
+      for (let i = 0; i < 6; i++) emit(hit, tmpV2.set(L.n.x * rr(4, 10) + rr(-3, 3), rr(2, 8), L.n.z * rr(4, 10) + rr(-3, 3)), pick([0x8d8a80, 0x6d6a62, 0x9fc3e6]), rr(1, 2.2), 1.8, 22);
+      addCrack(hit, L.n); sfx('land', 0.6); sfx('hit', 0.3); shakeAt(hit, 0.7, 120);
+      if (act && P.pos.distanceTo(hit) < 13) damagePlayer(12, hit);
     }
   }
-  if (hd < 5 && P.pos.y < 14) { tmpV.set(P.pos.x - B.pos.x, 0, P.pos.z - B.pos.z).normalize(); P.pos.x = B.pos.x + tmpV.x * 5; P.pos.z = B.pos.z + tmpV.z * 5; }
+  if (L.act === 'roar' && once('roar', 1) && near) {
+    shockwave(B.pos.clone().setY(B.pos.y + 1), 0xe040fb); sfx('boss', 0.5); shakeAt(B.pos, 0.6);
+    if (act && hd < 100 && time > B.roarMsgT) { B.roarMsgT = time + 20; msg(`👹 ${B.name}: «${pick(['ROOOAAAR! Denne byen er MIN!', 'Jeg kaster biler som småstein!', 'HOHOHO! Ingen klarer meg alene!', 'Hvem er det som kiler meg på tærne?!'])}»`, '#ff8080'); }
+    if (act && hd < 16 && Math.abs(P.pos.y - B.pos.y) < 5) { damagePlayer(14, B.pos); }
+  }
+  updateTrollCar(B, dt, hd);
+  d = P.pos.distanceTo(B.center);
+  if (!B.introduced && d < 130) {
+    B.introduced = true; sfx('boss');
+    msg(`👹 ${B.name}: «HOHOHO! Jeg er løs i byen – og ingen liten capybara klarer meg ALENE!»`, '#ff8080');
+    if (!room) setTimeout(() => msg('🛡️ Super-bossen må tas av minst 2 spillere sammen – bli med i et klasserom!', '#80d8ff'), 2500);
+  }
+  if (d > 120 || !playing()) return d;
+  // ---- attacks: rocks, cars, stomps
+  const busy = T.ph === 'climb' || T.ph === 'jump';
+  B.shootT -= dt;
+  if (B.shootT <= 0 && !busy) { B.shootT = T.ph === 'roof' ? rr(1.2, 1.7) : rr(1.8, 2.6); shootOrb(B, -0.18); shootOrb(B, 0); shootOrb(B, 0.18); }
+  B.carT -= dt;
+  if (B.carT <= 0 && !busy && !B.car && hd < 110) { B.carT = rr(3.5, 5.5); grabCar(B); }
+  const dy = P.pos.y - B.pos.y;
+  if (hd < 15 && dy < 4 && dy > -2 && !busy) {
+    B.stompT -= dt;
+    if (B.stompT <= 0) {
+      B.stompT = 2.6; const at = B.pos.clone().setY(B.pos.y + 0.6); shockwave(at, 0xe040fb); burst(at, 0x8d6e63, 30, 14); sfx('boss', 0.3); shakeAt(at, 0.6);
+      if (hd < 13) { damagePlayer(18, B.pos); tmpV.set(P.pos.x - B.pos.x, 0, P.pos.z - B.pos.z).normalize(); P.vel.x += tmpV.x * 20; P.vel.z += tmpV.z * 20; P.vel.y = 13; }
+    }
+  }
+  if (hd < 5 && dy < 14 && dy > -3) { tmpV.set(P.pos.x - B.pos.x, 0, P.pos.z - B.pos.z).normalize(); P.pos.x = B.pos.x + tmpV.x * 5; P.pos.z = B.pos.z + tmpV.z * 5; }
   // stomping on its head works too
-  if (hd < 3 && P.pos.y > 15 && P.pos.y < 22 && P.vel.y < -12) { hitBoss(B, 60, P.pos.clone()); P.vel.y = 22; popup('STOMP!', P.pos.clone().setY(P.pos.y + 3), '#fff', 30); }
+  if (hd < 3 && dy > 15 && dy < 22 && P.vel.y < -12) { hitBoss(B, 60, P.pos.clone()); P.vel.y = 22; popup('STOMP!', P.pos.clone().setY(P.pos.y + 3), '#fff', 30); }
   return d;
+}
+// ---- Truls grabs a car from the street, lifts it over his head and throws it at you
+const TCAR_G = 30;
+function grabCar(B) {
+  let best = null, bd = 1e9;
+  for (const e of entities) if ((e.type === 'car' || e.type === 'bus') && e.state === 'ai' && e.mesh.visible) {
+    const dd = Math.hypot(e.mesh.position.x - B.pos.x, e.mesh.position.z - B.pos.z); if (dd < bd) { bd = dd; best = e; }
+  }
+  if (!best) { shootOrb(B, -0.3); shootOrb(B, 0.3); return; }
+  best.state = 'troll';
+  // no car close by: he "finds" one parked right next to him (the far-away car is just moved here)
+  if (bd > 60) { const a = B.yaw + rr(-1.2, 1.2); best.mesh.position.set(B.pos.x + Math.sin(a) * 12, B.pos.y, B.pos.z + Math.cos(a) * 12); }
+  best.from = best.mesh.position.clone();
+  B.car = { e: best, ph: 'grab', t: 0, vel: new V3(), T: 1 };
+  if (Math.random() < 0.4) popup('🚗❗', best.mesh.position.clone().setY(best.mesh.position.y + 3), '#ffeb3b', 28);
+}
+function updateTrollCar(B, dt, hd) {
+  const C = B.car; if (!C) return;
+  const e = C.e, p = e.mesh.position;
+  if (e.dead || e.state !== 'troll') { B.car = null; return; }   // somebody snatched it (your tongue!)
+  C.t += dt;
+  const hand = tmpV.set(B.pos.x + Math.sin(B.yaw) * 1.5, B.pos.y + 21, B.pos.z + Math.cos(B.yaw) * 1.5);
+  if (C.ph === 'grab') {
+    const f = Math.min(1, C.t / 0.7); p.lerpVectors(e.from, hand, f * f); e.mesh.rotation.x = f * PI * 0.5;
+    if (B.pose === 'climb' || B.pose === 'jump' || !B.alive) { e.state = 'rest'; recycle(e); B.car = null; return; }
+    if (C.t > 1.1) {
+      if (!playing() || hd > 130) { e.state = 'rest'; recycle(e); B.car = null; return; }
+      p.copy(hand); const dist = p.distanceTo(P.pos); C.T = clamp(dist / 34, 0.8, 2.1);
+      const tgt = tmpV2.copy(P.pos).addScaledVector(P.vel, C.T * 0.45);
+      C.vel.copy(tgt).sub(p).divideScalar(C.T); C.vel.y += 0.5 * TCAR_G * C.T;
+      C.ph = 'fly'; C.t = 0; e.ang.set(rr(-3, 3), rr(-4, 4), rr(-3, 3)); sfx('shoot', 0.5); sfx('scream', 0.25);
+    }
+    return;
+  }
+  C.vel.y -= TCAR_G * dt; p.addScaledVector(C.vel, dt);
+  e.mesh.rotation.x += e.ang.x * dt; e.mesh.rotation.y += e.ang.y * dt; e.mesh.rotation.z += e.ang.z * dt;
+  if (Math.random() < dt * 20) emit(p, tmpV2.set(rr(-1, 1), rr(0, 1), rr(-1, 1)), 0x777777, rr(0.8, 1.4), 0.8, -1);
+  const pc = tmpV.copy(P.pos).setY(P.pos.y + 1.2 * P.scale), hitMe = p.distanceTo(pc) < 3.6 * Math.max(0.6, P.scale);
+  const inB = pointInBuilding(p), ground = p.y <= groundH(p.x, p.z) + 0.2;
+  if (!hitMe && !inB && !ground && C.t < C.T + 2.5) return;
+  // crash!
+  B.car = null;
+  const boom = p.clone(); burst(boom, 0xff6d00, 22, 14); burst(boom, 0x555555, 18, 10, 1.4); shockwave(boom.clone().setY(Math.max(0.6, boom.y)), 0xff6d00);
+  sfx('land', 0.8); shakeAt(boom, 0.8, 90);
+  if (playing() && (hitMe || boom.distanceTo(pc) < 7)) damagePlayer(22, boom);
+  if (inB || pointInBuilding(tmpV.set(p.x, 0.5, p.z))) { e.state = 'rest'; recycle(e); return; }
+  p.y = groundH(p.x, p.z); e.thrown = false; e.smokeT = 4; e.mesh.rotation.x = 0; land(e, false);
 }
 
 // ---------------------------------------------------------------- main loop
