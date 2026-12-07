@@ -253,6 +253,8 @@ function sync(kode, me) {
     skin: String(me.skin || '').replace(/[^a-z]/g, '').slice(0, 16), pts: tall_(me.pts, 100000000), on: me.on ? 1 : 0,
     // det de andre ser: tingen i tunga, sidekicken, hatten og kappa
     held: ord_(me.held), pet: ord_(me.pet), hat: ord_(me.hat), cape: ord_(me.cape),
+    // ... og skoene, skjerfet og bilen (hvis eleven kjører)
+    shoes: ord_(me.shoes), scarf: ord_(me.scarf), car: ord_(me.car),
   };
   if (laerer && info.cfg.team.on) { const t = info.cfg.team.map[id]; if (t !== undefined) data.tm = t; }
   cache.put('p_' + kode + '_' + id, JSON.stringify(data), 30);

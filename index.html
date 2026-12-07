@@ -529,7 +529,7 @@ const BOSS_DEFS = [
 ];
 const isBossBlock = (bx, bz) => BOSS_DEFS.find(b => b.block[0] === bx && b.block[1] === bz);
 // open blocks: the super-boss arena, the minigame parks and the two shops you can walk into
-const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart', '-1,-1': 'kappe', '0,1': 'bil' };
+const SPECIAL_BLOCKS = { '0,-2': 'arena', '-2,0': 'basket', '2,0': 'nerf', '-1,1': 'mole', '1,-1': 'balloon', '1,1': 'kart', '-1,-1': 'kappe', '0,1': 'bil', '-1,0': 'sko', '0,-1': 'skjerf' };
 const specialBlock = (bx, bz) => SPECIAL_BLOCKS[bx + ',' + bz];
 function genBlock(bx, bz) {
   const cx = bx * CELL, cz = bz * CELL, dist = Math.hypot(bx, bz);
@@ -3606,7 +3606,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207140715';
+const BUILD = '20261207175548';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -3701,8 +3701,8 @@ function closeOldRun() {
   return false;
 }
 function resetInventory() {
-  Object.assign(G, { points: 0, coins: 0, owned: ['klassisk'], skin: 'klassisk', cape: '', hat: '', pet: '' });
-  applySkin('klassisk'); applyCape(''); applyHat(''); applyPet('');
+  Object.assign(G, { points: 0, coins: 0, owned: ['klassisk'], skin: 'klassisk', cape: '', hat: '', pet: '', shoes: '', scarf: '' });
+  applySkin('klassisk'); applyCape(''); applyHat(''); applyPet(''); applyShoes(''); applyScarf('');
 }
 // kind = 'dead' (Cappy fainted: lose everything) or 'quit' (ended the run from the pause menu: keep your stuff)
 function endRun(kind) {
@@ -3795,7 +3795,8 @@ function syncRoom() {
   const me = { id: myId, name: nick() || 'Cappy', x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), yaw: r1(P.yaw), skin: P.skinRent ? P.skinRent.id : G.skin, pts: Math.round(G.run.pts), on: running && !gameOverOn ? 1 : 0, sbd,
     // what the others should see: the thing in the tongue, the side-kick, the hat (superpower hat first) and the cape
     held: P.held ? P.held.type : '', pet: P.petRent ? P.petRent.id : (G.pet || ''),
-    hat: P.powers.konge > 0 ? 'konge' : (P.pOrder[P.pOrder.length - 1] || G.hat || ''), cape: P.kingCape ? '_konge' : (G.cape || '') };
+    hat: P.powers.konge > 0 ? 'konge' : (P.pOrder[P.pOrder.length - 1] || G.hat || ''), cape: P.kingCape ? '_konge' : (G.cape || ''),
+    shoes: G.shoes || '', scarf: G.scarf || '', car: DRIVE.on ? DRIVE.def.id : '' };
   // in a teacher's class: how it goes with the math (the teacher's overview)
   if (ROOM.cfg) { const s = G.roomSt[room] || { r: 0, w: 0, f: {}, tr: 0, ts: 0 }; me.st = { r: s.r, w: s.w, f: s.f, lv: curLevel(), tr: s.tr, ts: s.ts }; }
   server('sync', [room, me], res => {
@@ -3810,11 +3811,13 @@ function makeMate(p) {
     part(SPH, d, 0, 1.7, 2.04, 0.42, 0.3, 0.42), part(SPH, 0x111111, 0.4, 1.93, 1.62, 0.085, 0.085, 0.085), part(SPH, 0x111111, -0.4, 1.93, 1.62, 0.085, 0.085, 0.085),
     part(SPH, 0xffffff, 0.43, 1.97, 1.66, 0.03, 0.03, 0.03), part(SPH, 0xffffff, -0.37, 1.97, 1.66, 0.03, 0.03, 0.03),
     part(SPH, d, 0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, d, -0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, 0x2a1a12, 0, 1.76, 2.38, 0.16, 0.09, 0.06)];
-  const body = mergedMesh(parts); body.castShadow = true; g.add(body);
+  // everything that is Cappy goes in a 'rig', so it can sit in a car (the rig is lifted into the seat)
+  const rig = new THREE.Group(); g.add(rig); g.rig = rig;
+  const body = mergedMesh(parts); body.castShadow = true; rig.add(body);
   // legs on their own pivots, so they can walk
   g.legs = [];
   for (const [x, z] of [[0.42, 0.85], [-0.42, 0.85], [0.48, -0.9], [-0.48, -0.9]]) {
-    const l = mergedMesh([part(CYL, d, 0, -0.4, 0, 0.16, 0.8, 0.16)]); l.position.set(x, 0.8, z); g.add(l); g.legs.push(l);
+    const l = mergedMesh([part(CYL, d, 0, -0.4, 0, 0.16, 0.8, 0.16)]); l.position.set(x, 0.8, z); rig.add(l); g.legs.push(l);
   }
   g.body = body;
   const lab = textSprite(p.name, 'rgba(0,0,0,0.6)', p.tm !== undefined && TEAMS[p.tm] ? TEAMS[p.tm].css : '#7dff9b'); lab.scale.set(4, 1, 1); lab.position.y = 3.6; g.add(lab);
@@ -3823,7 +3826,7 @@ function makeMate(p) {
 // ---- what a classmate is wearing / holding: hat, cape, the thing in the tongue, and the side-kick
 const mateCapeMats = {};
 function mateGear(g, p) {
-  const M = g.mesh;
+  const M = g.mesh.rig || g.mesh;
   if (g.hatId !== (p.hat || '')) {   // hat: a superpower hat, or a cosmetic hat from the shop
     g.hatId = p.hat || ''; if (g.hatMesh) M.remove(g.hatMesh); g.hatMesh = null;
     const h = HATS.find(x => x.id === g.hatId);
@@ -3839,6 +3842,22 @@ function mateGear(g, p) {
       const cm = new THREE.Mesh(geo, mat); cm.position.set(0, 2.24, 0.6); cm.rotation.x = 1.62; M.add(cm); g.capeMesh = cm;
     }
   }
+  if (g.shoeId !== (p.shoes || '')) {   // shoes on all four feet
+    g.shoeId = p.shoes || ''; (g.shoeMeshes || []).forEach(m => m.parent && m.parent.remove(m)); g.shoeMeshes = [];
+    const def = SHOES.find(x => x.id === g.shoeId);
+    if (def) for (const l of g.mesh.legs) { const m = shoeMesh(def); m.position.set(0, -0.83, 0.08); l.add(m); g.shoeMeshes.push(m); }
+    g.shoeLift = def ? (def.style === 'plata' ? 0.3 : def.style === 'mane' ? 0.22 : 0.07) : 0;
+  }
+  if (g.scarfId !== (p.scarf || '')) {   // scarf
+    g.scarfId = p.scarf || ''; if (g.scarf) M.remove(g.scarf); g.scarf = null;
+    const def = SCARVES.find(x => x.id === g.scarfId); if (def) { g.scarf = makeScarf(def); M.add(g.scarf); }
+  }
+  if (g.carId !== (p.car || '')) {   // driving a car: the car under the classmate, who sits in the seat
+    g.carId = p.car || ''; if (g.car) g.mesh.remove(g.car); g.car = null;
+    const def = CARS.find(x => x.id === g.carId);
+    if (def) { g.car = makeCabrio(def); g.mesh.add(g.car); }
+  }
+  M.position.set(0, g.car ? g.car.userData.seat : (g.shoeLift || 0), g.car ? -0.45 : 0);
   if (g.heldId !== (p.held || '')) {   // the thing in the tongue: a copy of one of the same kind in this town
     g.heldId = p.held || ''; if (g.heldMesh) scene.remove(g.heldMesh); g.heldMesh = null;
     const src = TYPES[g.heldId] && (entities.find(e => e.type === g.heldId && e.mesh && e.mesh.visible && !e.dead) || entities.find(e => e.type === g.heldId && e.mesh));
@@ -3855,7 +3874,7 @@ function mateGear(g, p) {
   }
 }
 function removeMate(g) {
-  scene.remove(g.mesh);
+  scene.remove(g.mesh); if (g.car) g.mesh.remove(g.car);
   if (g.heldMesh) scene.remove(g.heldMesh);
   if (g.pet) scene.remove(g.pet.mesh);
 }
@@ -4105,8 +4124,14 @@ function updateGhosts(dt) {
     const sp = Math.hypot(M.position.x - prev.x, M.position.z - prev.z) / Math.max(dt, 1e-4);
     g.ph = (g.ph || 0) + dt * Math.min(sp, 25) * 0.9;
     const sw = sp > 0.5 ? Math.sin(g.ph) * Math.min(0.7, sp * 0.06) : 0;
-    if (M.legs) M.legs.forEach((l, i) => { l.rotation.x += ((i === 0 || i === 3 ? sw : -sw) - l.rotation.x) * Math.min(1, dt * 12); });
-    if (M.body) M.body.position.y = sp > 0.5 ? Math.abs(Math.sin(g.ph)) * 0.08 : 0;
+    if (g.car) {   // sitting in the car: legs forward, wheels turning
+      if (M.legs) M.legs.forEach((l, i) => { l.rotation.x = i < 2 ? -1.1 : 1.1; });
+      for (const w of g.car.userData.wheels) w.rotation.x += sp * dt / g.car.userData.wr;
+    } else {
+      if (M.legs) M.legs.forEach((l, i) => { l.rotation.x += ((i === 0 || i === 3 ? sw : -sw) - l.rotation.x) * Math.min(1, dt * 12); });
+      if (M.body) M.body.position.y = sp > 0.5 ? Math.abs(Math.sin(g.ph)) * 0.08 : 0;
+    }
+    if (g.scarf) flapScarf(g.scarf, sp, dt);
     if (g.capeMesh) g.capeMesh.rotation.x = 1.62 + clamp(sp / 35, 0, 1) * 0.32 + Math.sin(time * 4 + g.ph) * 0.04;
     if (g.hatMesh && g.hatMesh.userData.spin) g.hatMesh.userData.spin.rotation.y += dt * 15;
     // the thing in the tongue is carried over the head, like your own
@@ -4273,10 +4298,10 @@ function updatePlayer(dt) {
     const vy = K.jump ? 20 : K.descend ? -20 : 0;
     P.vel.x += (inp.x * s - P.vel.x) * k; P.vel.z += (inp.z * s - P.vel.z) * k; P.vel.y += (vy - P.vel.y) * k;
   } else if (P.grounded) {
-    const s = (sprint ? 24 : 13) * fast, k = Math.min(1, dt * 12);
+    const s = (sprint ? 24 : 13) * fast * shoeSpd(), k = Math.min(1, dt * 12);
     P.vel.x += (inp.x * s - P.vel.x) * k; P.vel.z += (inp.z * s - P.vel.z) * k;
     P.vel.y -= GRAV * dt;
-    if (P.jumpQ) { P.vel.y = 14 * (hasPower('lyn') ? 1.5 : 1) * (hasPower('sprett') ? 2.1 : 1); P.grounded = false; sfx('jump'); }
+    if (P.jumpQ) { P.vel.y = 14 * (hasPower('lyn') ? 1.5 : 1) * (hasPower('sprett') ? 2.1 : 1) * shoeJump(); P.grounded = false; sfx('jump'); }
   } else {
     if (P.jumpQ && hasPower('sprett') && P.dbl) { P.dbl = false; P.vel.y = Math.max(P.vel.y, 26); sfx('jump'); burst(P.pos.clone(), 0x7cb342, 10, 5); }
     P.vel.y -= GRAV * dt;
@@ -4334,7 +4359,7 @@ function updatePlayer(dt) {
   else if (P.held || P.pulling || P.breathing || P.lasso) targetYaw = camYaw;
   else if (hs > 1) targetYaw = Math.atan2(P.vel.x, P.vel.z);
   P.yaw = lerpAngle(P.yaw, targetYaw, dt * 10);
-  cappy.position.copy(P.pos); cappy.rotation.y = P.yaw;
+  cappy.position.copy(P.pos); cappy.position.y += P.shoeLift || 0; cappy.rotation.y = P.yaw;
   if (P.climbing) {
     P.walkPh += dt * 14;
     legs[0].rotation.x = legs[3].rotation.x = Math.sin(P.walkPh) * 0.9;
@@ -4440,7 +4465,7 @@ function drawMinimap() {
   for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
     const boss = isBossBlock(bx, bz);
     const sp = specialBlock(bx, bz);
-    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
+    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'sko' ? '#8d6e63' : sp === 'skjerf' ? '#388e3c' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
     mm.fillRect(bx * CELL - 30, bz * CELL - 30, 60, 60);
   }
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r * S, 0, PI * 2); mm.fill(); };
@@ -4758,9 +4783,178 @@ const CARSHOP = buildStore(0, 1 * CELL, -1, { name: 'bil', wall: 0xeceff1, roof:
   const post = makeLabel(1024, 160, 18, 2.8); scene.add(post.sprite); post.sprite = fixSign(post.sprite, S.dir > 0 ? 0 : PI, new V3(S.cx, 8, S.Z(-S.D + 0.4))); post.set('🏁 Kjør rundt i hele byen – med taket nede! 🏁', '#01579b');
   scene.add(mergedMesh(p));
 }
+// ---- 👟 shoes: one on each of Cappy's four feet. Some of them do something (faster, higher jumps)
+const SHOES = [
+  { id: 'sko_bade', name: 'Badesko', price: 60, style: 'bade' },
+  { id: 'sko_sandal', name: 'Sandaler', price: 80, style: 'sandal' },
+  { id: 'sko_svom', name: 'Svømmeføtter', price: 120, style: 'svom', spd: 0.85, perk: 'klask klask – litt trege på land 😄' },
+  { id: 'sko_aurland', name: 'Aurlandsko', price: 200, style: 'aurland' },
+  { id: 'sko_sneaker', name: 'Sneakers', price: 250, style: 'sneaker', spd: 1.1, perk: 'litt raskere' },
+  { id: 'sko_ugg', name: 'Uggs', price: 300, style: 'ugg' },
+  { id: 'sko_cowboy', name: 'Cowboysko', price: 350, style: 'cowboy' },
+  { id: 'sko_militar', name: 'M77 skinnsko', price: 400, style: 'm77' },
+  { id: 'sko_solovair', name: 'Solovair', price: 450, style: 'solovair' },
+  { id: 'sko_adidas', name: 'Adidas-sko', price: 500, style: 'adidas', spd: 1.15, perk: 'raskere' },
+  { id: 'sko_nike', name: 'Nike-sko', price: 550, style: 'nike', spd: 1.15, perk: 'raskere' },
+  { id: 'sko_plata', name: 'Platåsko', price: 600, style: 'plata', jump: 1.1, perk: 'du blir høyere 😎' },
+  { id: 'sko_ski', name: 'Skisko', price: 700, style: 'ski', spd: 1.2, perk: 'du glir fort' },
+  { id: 'sko_mane', name: 'Månesko', price: 900, style: 'mane', jump: 1.5, perk: 'SUPERHOPP 🌙' },
+  { id: 'sko_gull', name: 'Glinsende gullsko', price: 5000, style: 'gull', spd: 1.25, jump: 1.25, perk: 'raskere, høyere og de GLITRER ✨' },
+];
+const goldShoeMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 1, emissive: 0x5a3c00, emissiveIntensity: 0.6 });
+const shoeGeoCache = {};
+function shoeGeo(def) {
+  if (shoeGeoCache[def.id]) return shoeGeoCache[def.id];
+  const st = def.style, p = [];
+  const upper = (c, sx = 0.2, sy = 0.12, sz = 0.3) => p.push(part(SPH, c, 0, 0.07, 0.04, sx, sy, sz));
+  const sole = (c, h, w = 0.38, d = 0.62) => p.push(part(BOX, c, 0, 0.01 - h / 2, 0.03, w, h, d));
+  const shaft = (c, h, r = 0.19) => p.push(part(CYL, c, 0, 0.07 + h / 2, -0.03, r, h, r));
+  const side = (c, y, z, w, h, d, rz = 0, rx = 0) => { for (const s of [-1, 1]) p.push(part(BOX, c, s * 0.205, y, z, w, h, d, rx, 0, rz * s)); };
+  if (st === 'cowboy') {
+    upper(0x8d5524); sole(0x3e2723, 0.05); shaft(0xa0522d, 0.38); p.push(part(CONE, 0x8d5524, 0, 0.05, 0.34, 0.12, 0.22, 0.09, PI / 2), part(BOX, 0x3e2723, 0, -0.07, -0.2, 0.2, 0.12, 0.14), part(CYL, 0xffd23f, 0, 0.03, -0.34, 0.07, 0.02, 0.07, PI / 2));
+    side(0xffd54f, 0.3, -0.03, 0.01, 0.2, 0.02);
+  } else if (st === 'sneaker') { upper(0xffffff); sole(0xeeeeee, 0.08); side(0xe53935, 0.08, 0.02, 0.02, 0.05, 0.36); for (let i = 0; i < 3; i++) p.push(part(BOX, 0x9e9e9e, 0, 0.18, 0.05 + i * 0.07, 0.16, 0.02, 0.025)); }
+  else if (st === 'aurland') { upper(0x6d3b1f); sole(0x3e2723, 0.04); p.push(part(BOX, 0x4e2a14, 0, 0.16, 0.13, 0.3, 0.03, 0.14), part(BOX, 0x4e2a14, 0, 0.12, 0.13, 0.02, 0.08, 0.2)); }
+  else if (st === 'bade') { sole(0x1e88e5, 0.06); p.push(part(BOX, 0x0d47a1, 0, 0.1, 0.06, 0.42, 0.12, 0.22)); }
+  else if (st === 'solovair') { upper(0x5d1a1a); shaft(0x5d1a1a, 0.18); sole(0x3e2723, 0.07); p.push(part(BOX, 0xffd54f, 0, 0.0, 0.03, 0.4, 0.015, 0.64)); for (let i = 0; i < 3; i++) p.push(part(BOX, 0x111111, 0, 0.18 + i * 0.05, 0.12, 0.14, 0.015, 0.02)); }
+  else if (st === 'm77') { upper(0x1a1a1a); shaft(0x1a1a1a, 0.3); sole(0x222222, 0.09); for (let i = 0; i < 4; i++) p.push(part(BOX, 0x616161, 0, 0.15 + i * 0.06, 0.13, 0.13, 0.015, 0.02)); }
+  else if (st === 'ski') { upper(0x1565c0, 0.24, 0.16, 0.34); shaft(0x1565c0, 0.35, 0.22); for (let i = 0; i < 3; i++) p.push(part(BOX, 0xcfd8dc, 0.22, 0.1 + i * 0.13, 0.02, 0.04, 0.05, 0.12)); p.push(part(BOX, 0xff5722, 0, -0.08, 0.15, 0.17, 0.03, 1.5), part(BOX, 0xff5722, 0, -0.03, 0.92, 0.17, 0.03, 0.15, -0.5)); }
+  else if (st === 'svom') { upper(0xffeb3b); p.push(part(BOX, 0xfdd835, 0, -0.01, 0.55, 0.45, 0.03, 0.8), part(BOX, 0xfbc02d, 0, -0.01, 0.95, 0.58, 0.03, 0.2)); for (const x of [-0.12, 0, 0.12]) p.push(part(BOX, 0xf9a825, x, 0.01, 0.6, 0.03, 0.03, 0.7)); }
+  else if (st === 'mane') { upper(0xe0e0e0); shaft(0xbdbdbd, 0.25); p.push(part(CYL, 0x9e9e9e, 0, -0.1, 0.02, 0.12, 0.18, 0.12), part(CYL, 0x757575, 0, -0.06, 0.02, 0.14, 0.03, 0.14), part(CYL, 0x757575, 0, -0.14, 0.02, 0.14, 0.03, 0.14), part(BOX, 0x90caf9, 0, -0.21, 0.03, 0.36, 0.04, 0.52)); }
+  else if (st === 'nike') { upper(0xffffff); sole(0xff6d00, 0.07); side(0x111111, 0.09, 0.03, 0.015, 0.035, 0.32, 0, 0.35); }
+  else if (st === 'adidas') { upper(0xffffff); sole(0xffffff, 0.07); for (const dz of [-0.06, 0.02, 0.1]) side(0x111111, 0.1, dz, 0.015, 0.16, 0.03, 0, -0.5); }
+  else if (st === 'plata') { upper(0xff4081); sole(0xffffff, 0.3); p.push(part(BOX, 0xff80ab, 0, -0.14, 0.03, 0.39, 0.04, 0.63), part(BOX, 0xff80ab, 0, -0.04, 0.03, 0.39, 0.04, 0.63)); }
+  else if (st === 'sandal') { sole(0x8d6e63, 0.05); p.push(part(BOX, 0x5d4037, 0, 0.08, 0.12, 0.4, 0.05, 0.06, 0, 0.5, 0), part(BOX, 0x5d4037, 0, 0.08, 0.12, 0.4, 0.05, 0.06, 0, -0.5, 0), part(BOX, 0x5d4037, 0, 0.1, -0.15, 0.4, 0.05, 0.05)); }
+  else if (st === 'ugg') { upper(0xd7b98e, 0.22, 0.13, 0.31); shaft(0xd7b98e, 0.32, 0.23); sole(0x8d6e63, 0.05); p.push(part(CYL, 0xfff3e0, 0, 0.42, -0.03, 0.26, 0.07, 0.26)); }
+  else if (st === 'gull') { upper(0xffd23f); shaft(0xffd23f, 0.16); sole(0xfff59d, 0.08); side(0xffffff, 0.1, 0.02, 0.015, 0.04, 0.34); p.push(part(SPH, 0xffffff, 0, 0.2, 0.22, 0.05, 0.05, 0.05)); }
+  return (shoeGeoCache[def.id] = mergeParts(p));
+}
+const shoeMesh = def => { const m = new THREE.Mesh(shoeGeo(def), def.style === 'gull' ? goldShoeMat : vcMat); m.castShadow = true; return m; };
+const LEG_L = [0.72, 0.72, 0.82, 0.82];
+let shoeMeshes = [];
+function applyShoes(id) {
+  for (const m of shoeMeshes) m.parent && m.parent.remove(m); shoeMeshes = [];
+  const def = SHOES.find(s => s.id === id); P.shoe = def || null;
+  P.shoeLift = def ? (def.style === 'plata' ? 0.3 : def.style === 'mane' ? 0.22 : def.style === 'bade' || def.style === 'sandal' ? 0.05 : 0.07) : 0;
+  if (!def) return;
+  legs.forEach((l, i) => { const m = shoeMesh(def); m.position.set(0, -LEG_L[i] - 0.03, 0.08); l.add(m); shoeMeshes.push(m); });
+}
+const shoeSpd = () => (P.shoe && P.shoe.spd) || 1, shoeJump = () => (P.shoe && P.shoe.jump) || 1;
+
+// ---- 🧣 scarves: a ring around the neck and two ends that flap behind you when you run
+const SCARVES = [
+  { id: 'skj_rod', name: 'Rødt skjerf', price: 60, c1: '#d32f2f' },
+  { id: 'skj_bla', name: 'Blått skjerf', price: 60, c1: '#1565c0' },
+  { id: 'skj_gronn', name: 'Grønt skjerf', price: 60, c1: '#2e7d32' },
+  { id: 'skj_rosa', name: 'Rosa skjerf', price: 80, c1: '#f06292' },
+  { id: 'skj_stripet', name: 'Stripete skjerf', price: 150, c1: '#c62828', c2: '#ffffff', pat: 'stripes' },
+  { id: 'skj_supporter', name: 'Supporterskjerf', price: 200, c1: '#0d47a1', c2: '#ffffff', pat: 'stripes' },
+  { id: 'skj_rutete', name: 'Rutete skjerf', price: 250, c1: '#b71c1c', c2: '#1b5e20', pat: 'tartan' },
+  { id: 'skj_prikk', name: 'Prikkete skjerf', price: 250, c1: '#6a1b9a', c2: '#ffeb3b', pat: 'dots' },
+  { id: 'skj_regnbue', name: 'Regnbueskjerf', price: 350, c1: '#e53935', pat: 'rainbow' },
+  { id: 'skj_lusekofte', name: 'Lusekofte-skjerf', price: 400, c1: '#0d1b3e', c2: '#ffffff', pat: 'luse' },
+  { id: 'skj_leopard', name: 'Leopardskjerf', price: 450, c1: '#e0a75e', c2: '#3e2723', pat: 'leopard' },
+  { id: 'skj_flagg', name: 'Norgesskjerf', price: 500, c1: '#ba0c2f', c2: '#ffffff', c3: '#00205b', pat: 'flag' },
+  { id: 'skj_stjerne', name: 'Stjerneskjerf', price: 600, c1: '#1a237e', c2: '#ffe14d', pat: 'stars' },
+  { id: 'skj_gull', name: 'Gullskjerf', price: 3000, c1: '#ffd23f', c2: '#fff59d', pat: 'gold', metal: true },
+];
+const scarfMats = {};
+function scarfMat(def) {
+  if (scarfMats[def.id]) return scarfMats[def.id];
+  const t = canvasTex(256, 64, (g, w, h) => {
+    g.fillStyle = def.c1; g.fillRect(0, 0, w, h);
+    const P2 = def.pat;
+    if (P2 === 'stripes') { g.fillStyle = def.c2; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 16, h); }
+    if (P2 === 'rainbow') ['#e53935', '#fb8c00', '#fdd835', '#43a047', '#1e88e5', '#5e35b1', '#d81b60', '#00acc1'].forEach((c, i) => { g.fillStyle = c; g.fillRect(i * 32, 0, 32, h); });
+    if (P2 === 'tartan') { g.globalAlpha = 0.55; g.fillStyle = def.c2; for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 12, h); for (let y = 0; y < h; y += 32) g.fillRect(0, y, w, 12); g.globalAlpha = 1; g.fillStyle = '#ffeb3b'; for (let x = 20; x < w; x += 32) g.fillRect(x, 0, 2, h); }
+    if (P2 === 'dots') { g.fillStyle = def.c2; for (let x = 8; x < w; x += 16) for (let y = 8; y < h; y += 16) { g.beginPath(); g.arc(x + (y % 32 ? 8 : 0), y, 4, 0, PI * 2); g.fill(); } }
+    if (P2 === 'luse') { g.fillStyle = def.c2; for (let x = 0; x < w; x += 8) for (let y = 4; y < h; y += 8) if ((x / 8 + y / 8) % 2 < 1) g.fillRect(x + 3, y, 2, 2); g.fillRect(0, 26, w, 2); g.fillRect(0, 36, w, 2); for (let x = 0; x < w; x += 16) { g.fillRect(x + 6, 29, 4, 6); g.fillRect(x + 4, 31, 8, 2); } }
+    if (P2 === 'leopard') { for (let i = 0; i < 60; i++) { const x = Math.random() * w, y = Math.random() * h; g.fillStyle = def.c2; g.beginPath(); g.ellipse(x, y, 5, 4, Math.random() * 3, 0, PI * 2); g.fill(); g.fillStyle = '#b0743a'; g.beginPath(); g.ellipse(x, y, 2.5, 2, 0, 0, PI * 2); g.fill(); } }
+    if (P2 === 'flag') { for (let x = 0; x < w; x += 64) { g.fillStyle = def.c2; g.fillRect(x + 20, 0, 16, h); g.fillRect(x, 24, 64, 16); g.fillStyle = def.c3; g.fillRect(x + 24, 0, 8, h); g.fillRect(x, 28, 64, 8); } }
+    if (P2 === 'stars') { g.fillStyle = def.c2; g.font = '14px serif'; for (let i = 0; i < 40; i++) g.fillText('★', Math.random() * w, 10 + Math.random() * (h - 4)); }
+    if (P2 === 'gold') { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#fff59d'); gr.addColorStop(0.5, '#ffc107'); gr.addColorStop(1, '#ff8f00'); g.fillStyle = gr; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,255,255,0.7)'; for (let i = 0; i < 50; i++) g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.fillStyle = 'rgba(0,0,0,0.12)'; for (let x = 0; x < w; x += 4) g.fillRect(x, 0, 1, h);   // knitted look
+  }, false);
+  return (scarfMats[def.id] = new THREE.MeshStandardMaterial({ map: t, roughness: def.metal ? 0.25 : 0.95, metalness: def.metal ? 0.8 : 0, emissive: def.metal ? 0x3a2a00 : 0 }));
+}
+const scarfRingGeo = new THREE.TorusGeometry(0.7, 0.17, 10, 28), scarfTailGeo = new THREE.BoxGeometry(0.3, 0.95, 0.07).translate(0, -0.47, 0);
+// a scarf for a Cappy model (same body shape for you and your classmates)
+function makeScarf(def) {
+  const g = new THREE.Group(), mat = scarfMat(def);
+  const ring = new THREE.Mesh(scarfRingGeo, mat); ring.position.set(0, 1.6, 1.2); ring.rotation.x = -0.3; ring.scale.set(1.0, 0.96, 1.4); ring.castShadow = true; g.add(ring);   // around the neck (Cappy's body points along z)
+  g.tails = [];
+  for (const [x, len] of [[0.74, 1], [0.86, 0.8]]) {
+    const pv = new THREE.Group(); pv.position.set(x, 1.5, 1.12); const t = new THREE.Mesh(scarfTailGeo, mat); t.scale.y = len; t.castShadow = true; pv.add(t); g.add(pv); g.tails.push(pv);
+  }
+  return g;
+}
+function flapScarf(g, sp, dt) {
+  const lift = clamp(sp / 30, 0, 1);
+  g.tails.forEach((pv, i) => { const want = 0.35 + lift * 1.1 + Math.sin(time * (4 + sp * 0.4) + i) * (0.05 + lift * 0.12); pv.rotation.x += (want - pv.rotation.x) * Math.min(1, dt * 8); pv.rotation.z = -0.15 - i * 0.1; });
+}
+let myScarf = null;
+function applyScarf(id) {
+  if (myScarf) cBody.remove(myScarf); myScarf = null;
+  const def = SCARVES.find(s => s.id === id); if (def) { myScarf = makeScarf(def); cBody.add(myScarf); }
+}
+applyShoes(G.shoes); applyScarf(G.scarf);
+
+// a store with a shelf/pedestal for each thing, sold the same way as the capes
+const wearItem = (slot, apply, it, word) => () => {
+  if (G[slot] === it.id) { G[slot] = ''; apply(''); msg(`Du tok av ${it.name}`, '#ccc'); }
+  else { G[slot] = it.id; apply(it.id); msg(`${word} Du har på deg ${it.name}!${it.perk ? ' – ' + it.perk : ''}`, '#ffd54f'); }
+  save();
+};
+{
+  // 👟 the shoe shop: every pair on its own lit pedestal, turning slowly
+  const S = buildStore(-1 * CELL, 0, 1, { name: 'sko', wall: 0xfff8e1, roof: 0x3e2723, trim: 0xbf8f5b, floorA: '#efebe9', floorB: '#bcaaa4', title: '👟 SKO-BUTIKKEN', signBg: '#3e2723', signFg: '#ffe0b2', dot: '#ffb74d' });
+  const p = [part(BOX, 0x6d4c41, S.cx, 0.39, S.cz, 30, 0.03, 2.4)];
+  SHOES.forEach((def, i) => {
+    const col = i % 5, row = Math.floor(i / 5), x = S.cx + (col - 2) * 6.2, z = S.Z(-8 + row * 6);
+    const gold = def.style === 'gull';
+    p.push(part(BOX, gold ? 0x212121 : 0xffffff, x, 0.95, z, 1.5, 1.3, 1.5), part(BOX, gold ? 0xffd23f : 0xbf8f5b, x, 1.63, z, 1.65, 0.08, 1.65));
+    addAABB(x - 0.75, x + 0.75, 0.3, 1.6, z - 0.75, z + 0.75);
+    const pair = new THREE.Group(); pair.position.set(x, 1.67 + (def.style === 'mane' ? 0.5 : def.style === 'plata' ? 0.6 : 0.15), z); pair.scale.setScalar(1.8);
+    for (const s of [-1, 1]) { const m = shoeMesh(def); m.position.x = s * 0.24; pair.add(m); }
+    scene.add(pair);
+    const lab = makeLabel(560, 120, 3.6, 0.78); lab.sprite.position.set(x, 3.4, z); scene.add(lab.sprite);
+    const it = { id: def.id, name: def.name, price: def.price, perk: def.perk, lab, pair, pos: new V3(x, 0.3, z), stand: new V3(x, 0.3, z + S.dir * 2.4), r: 2.4, icon: '👟', isOn: () => G.shoes === def.id };
+    it.use = wearItem('shoes', applyShoes, it, '👟'); S.items.push(it);
+  });
+  // benches to try on shoes, and a big mirror
+  for (const s of [-1, 1]) p.push(part(BOX, 0x8d6e63, S.cx + s * 15.5, 0.8, S.Z(8), 1.6, 0.25, 5), part(BOX, 0x5d4037, S.cx + s * 15.5, 0.45, S.Z(8), 1.4, 0.5, 4.6));
+  p.push(part(BOX, 0xbf8f5b, S.cx, 4, S.Z(-S.D + 0.5), 8.4, 6.4, 0.2), part(BOX, 0xcfe8f5, S.cx, 4, S.Z(-S.D + 0.65), 7.6, 5.6, 0.05));
+  scene.add(mergedMesh(p));
+  S.spin = true;
+}
+{
+  // 🧣 the scarf shop: busts along both walls, each with a scarf
+  const S = buildStore(0, -1 * CELL, 1, { name: 'skjerf', wall: 0xe8f5e9, roof: 0x1b5e20, trim: 0xc62828, floorA: '#fafafa', floorB: '#c8e6c9', title: '🧣 SKJERF-BUTIKKEN', signBg: '#1b5e20', signFg: '#fff', dot: '#81c784' });
+  const p = [part(BOX, 0x2e7d32, S.cx, 0.39, S.cz, 5, 0.03, S.D * 2 - 2)];
+  SCARVES.forEach((def, i) => {
+    const side = i < 7 ? -1 : 1, x = S.cx + side * (S.W - 4), z = S.Z(-10.5 + (i % 7) * 3.6);
+    p.push(part(CYL, def.metal ? 0x212121 : 0xfafafa, x, 0.7, z, 1.2, 0.7, 1.2), part(CYL, def.metal ? 0xffd23f : 0xc62828, x, 1.08, z, 1.25, 0.06, 1.25), part(CYL, 0x9e9e9e, x, 1.5, z, 0.08, 0.8, 0.08));
+    addAABB(x - 1.2, x + 1.2, 0.3, 1.1, z - 1.2, z + 1.2);
+    // a little Cappy-shaped bust (head and neck) wearing the scarf
+    const bust = new THREE.Group(); bust.position.set(x + side * 1.55, 0.55, z); bust.rotation.y = -side * PI / 2; bust.scale.setScalar(1.15);
+    bust.add(mergedMesh([part(SPH, 0xeeeeee, 0, 1.42, 0.8, 0.66, 0.68, 0.6), part(SPH, 0xeeeeee, 0, 1.7, 1.35, 0.55, 0.58, 0.78), part(SPH, 0xeeeeee, 0, 1.56, 1.95, 0.5, 0.48, 0.5), part(SPH, 0xbdbdbd, 0, 1.7, 2.04, 0.42, 0.3, 0.42)]));
+    const sc = makeScarf(def); bust.add(sc); sc.tails.forEach(t => t.rotation.x = 0.2); scene.add(bust);
+    const lab = makeLabel(560, 120, 4, 0.86); lab.sprite.position.set(x - side * 1.2, 4.6, z); scene.add(lab.sprite);
+    const it = { id: def.id, name: def.name, price: def.price, lab, pos: new V3(x, 0.3, z), stand: new V3(x - side * 3, 0.3, z), r: 1.9, icon: '🧣', isOn: () => G.scarf === def.id };
+    it.use = wearItem('scarf', applyScarf, it, '🧣'); S.items.push(it);
+  });
+  // a rack of scarves at the back (decoration)
+  p.push(part(CYL, 0x8d6e63, S.cx, 4.2, S.Z(-S.D + 1.5), 0.08, 12, 0.08, 0, 0, PI / 2));
+  for (let i = 0; i < 12; i++) p.push(part(BOX, [0xd32f2f, 0x1565c0, 0x2e7d32, 0xffd23f, 0xf06292, 0x6a1b9a][i % 6], S.cx - 5.5 + i, 3.1, S.Z(-S.D + 1.5), 0.6, 2.1, 0.08));
+  scene.add(mergedMesh(p));
+}
 for (const s of STORES) for (const it of s.items) storeLabel(it);
 function updateStores(dt) {
   for (const it of CARSHOP.items) it.car.rotation.y += dt * 0.35;
+  for (const s of STORES) if (s.spin && Math.hypot(P.pos.x - s.cx, P.pos.z - s.cz) < 60) for (const it of s.items) it.pair.rotation.y += dt * 0.6;
+  if (myScarf) flapScarf(myScarf, Math.hypot(P.vel.x, P.vel.z) + Math.abs(P.vel.y) * 0.3, dt);
+  // golden shoes sparkle when you walk
+  if (P.shoe && P.shoe.style === 'gull' && P.grounded && Math.hypot(P.vel.x, P.vel.z) > 3 && Math.random() < dt * 14) emit(tmpV.set(P.pos.x + rr(-0.6, 0.6), P.pos.y + 0.1, P.pos.z + rr(-0.8, 0.8)), tmpV2.set(rr(-1, 1), rr(1, 3), rr(-1, 1)), pick([0xffd23f, 0xfff59d, 0xffffff]), rr(0.25, 0.5), 0.6, 4);
   if (uf % 30 === 0) for (const s of STORES) if (Math.hypot(P.pos.x - s.cx, P.pos.z - s.cz) < 90) for (const it of s.items) storeLabel(it);
 }
 function storeInteract() {
@@ -4773,9 +4967,10 @@ function storeInteract() {
     }
     if (!best) return null;
     const own = G.owned.includes(best.id), car = !!best.def;
-    const hint = own ? (car ? `${best.name}: trykk ${KEY('R')} for å kjøre!` : best.isOn() ? `${best.name}: trykk ${KEY('R')} for å ta den av` : `${best.name}: trykk ${KEY('R')} for å ta den på`)
-      : `${best.name} koster ${best.price} 🪙 (du har ${G.coins}). Trykk ${KEY('R')} for å kjøpe`;
-    return { kind: 'store', it: best, label: own ? (car ? '🚗 Kjør' : best.isOn() ? '🦸 Av' : '🦸 På') : '🪙 Kjøp', hint };
+    const perk = best.perk ? ` (${best.perk})` : '';
+    const hint = own ? (car ? `${best.name}: trykk ${KEY('R')} for å kjøre!` : best.isOn() ? `${best.name}: trykk ${KEY('R')} for å ta av` : `${best.name}${perk}: trykk ${KEY('R')} for å ta på`)
+      : `${best.name}${perk} koster ${best.price} 🪙 (du har ${G.coins}). Trykk ${KEY('R')} for å kjøpe`;
+    return { kind: 'store', it: best, label: own ? (car ? '🚗 Kjør' : best.isOn() ? best.icon + ' Av' : best.icon + ' På') : '🪙 Kjøp', hint };
   }
   return null;
 }
