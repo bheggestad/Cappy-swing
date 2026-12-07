@@ -3648,7 +3648,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207195954';
+const BUILD = '20261207202039';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -5051,33 +5051,99 @@ function storeInteract() {
 const CAT_K = 4.5, CAT_POS = new V3(CAT_TOWER.x, CAT_TOWER.top, CAT_TOWER.z), CAT_KOS = 3, CAT_TIME = 300;
 const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), tail: new THREE.Group(), legs: [], w: 0, back: false, backT: 0, nextFlop: 30, fed: false, kos: 0, eatT: 0, kosT: 0, sayT: 0, look: 0 };
 {
-  // looks like a real seal-bicolour ragdoll: mostly white and very fluffy, a dark brown mask around the eyes split by a
-  // white upside-down V, light blue eyes, pink nose, dark ears, a light brown saddle on the back and a dark bushy tail
-  const C = CAT, wh = 0xffffff, dk = 0x3e2a20, br = 0x6e5242, sad = 0xc7ae96, pk = 0xf0a0a5;
+  // A seal-bicolour ragdoll made to look real: long shell fur (like Cappy's, but longer and fluffier), soft painted
+  // markings (dark mask split by a white upside-down V, brown forehead, light brown saddle), real cat eyes with a
+  // blue iris and a slit pupil, a pink nose, long whiskers. She blinks, slow-blinks when you cuddle her and twitches her ears.
+  const C = CAT;
   C.g.position.copy(CAT_POS); C.g.rotation.y = -PI / 2; C.g.scale.setScalar(CAT_K); scene.add(C.g);   // looks towards the park
   C.g.add(C.body);
-  C.body.add(mergedMesh([part(SPH, wh, 0, 0, -0.05, 0.6, 0.55, 0.9), part(SPH, wh, 0, 0, 0.5, 0.55, 0.58, 0.5),   // body + big white chest ruff
-    part(SPH, sad, 0, 0.25, -0.3, 0.5, 0.33, 0.62), part(SPH, 0xa88c75, 0, 0.34, -0.35, 0.34, 0.22, 0.5),   // light brown saddle
-    part(SPH, wh, 0, -0.25, -0.05, 0.5, 0.32, 0.68), part(SPH, wh, 0.3, -0.05, -0.55, 0.3, 0.4, 0.36), part(SPH, wh, -0.3, -0.05, -0.55, 0.3, 0.4, 0.36)]));
+  // soft round spot of colour (r,g,b string) on a canvas
+  const spot = (g, x, y, rx, ry, rgb, a = 1, rot = 0) => {
+    g.save(); g.translate(x, y); g.rotate(rot); g.scale(rx, ry);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, 1); gr.addColorStop(0, `rgba(${rgb},${a})`); gr.addColorStop(0.55, `rgba(${rgb},${a})`); gr.addColorStop(1, `rgba(${rgb},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, 1, 0, PI * 2); g.fill(); g.restore();
+  };
+  // a sphere texture (equirect: x = around, front of the sphere at x = w/4, top at y = 0) with fur strands on top
+  const furTex = (paint, w = 512, h = 256, n = 9000) => canvasTex(w, h, (g) => {
+    paint(g, w, h);
+    for (let i = 0; i < n; i++) {
+      const x = Math.random() * w, y = Math.random() * h, dk = Math.random() < 0.3, v = dk ? '60,45,35' : '255,255,255';
+      g.strokeStyle = `rgba(${v},${dk ? rr(0.03, 0.08) : rr(0.08, 0.2)})`; g.lineWidth = 1; g.beginPath(); g.moveTo(x, y); g.lineTo(x + rr(-2, 2), y + rr(4, 11)); g.stroke();
+    }
+  }, false);
+  const headTex = furTex((g, w, h) => {
+    g.fillStyle = '#f6f2ec'; g.fillRect(0, 0, w, h);
+    const top = g.createLinearGradient(0, 0, 0, h * 0.45); top.addColorStop(0, 'rgba(118,88,68,1)'); top.addColorStop(0.6, 'rgba(140,108,84,0.75)'); top.addColorStop(1, 'rgba(160,130,105,0)');
+    g.fillStyle = top; g.fillRect(0, 0, w, h * 0.45);   // brown forehead and crown
+    for (const s of [1, -1]) {   // the dark mask around the eyes, up towards the ears
+      spot(g, w / 4 + s * 36, 92, 62, 64, '105,76,58', 0.85, s * 0.35);
+      spot(g, w / 4 + s * 31, 100, 40, 46, '58,38,28', 1, s * 0.35);
+    }
+    g.save(); g.shadowColor = '#f6f2ec'; g.shadowBlur = 10; g.fillStyle = '#f6f2ec';   // the white upside-down V
+    g.beginPath(); g.moveTo(w / 4, 40); g.quadraticCurveTo(w / 4 - 6, 110, w / 4 - 26, 150); g.lineTo(w / 4 + 26, 150); g.quadraticCurveTo(w / 4 + 6, 110, w / 4, 40); g.fill(); g.restore();
+    spot(g, w / 4, 160, 70, 46, '246,242,236', 1);   // white muzzle and chin
+  });
+  const bodyTex = furTex((g, w, h) => {
+    g.fillStyle = '#f6f2ec'; g.fillRect(0, 0, w, h);
+    spot(g, w * 0.75, 30, 230, 80, '196,172,148', 0.9); spot(g, w * 0.75, 18, 140, 42, '160,128,100', 0.9);   // saddle on the back
+    spot(g, w * 0.25, 10, 120, 30, '196,172,148', 0.6);
+  });
+  const tailTex = furTex((g, w, h) => { g.fillStyle = '#5c4031'; g.fillRect(0, 0, w, h); spot(g, w * 0.5, h, 300, 90, '120,92,72', 0.7); });
+  const whiteTex = furTex((g, w, h) => { g.fillStyle = '#f6f2ec'; g.fillRect(0, 0, w, h); }, 256, 128, 2500);
+  const CSH = Math.min(SHELLS, 7), STEP = 0.075 / CSH;
+  const fur = (tex) => ({ base: new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }),
+    sh: Array.from({ length: CSH }, (_, i) => new THREE.MeshStandardMaterial({ map: tex, alphaMap: furAlpha, alphaTest: 0.22 + i * (0.76 / CSH), roughness: 1, color: new THREE.Color(1, 1, 1).multiplyScalar(0.94 + 0.1 * i / CSH) })) });
+  const FH = fur(headTex), FB = fur(bodyTex), FT = fur(tailTex), FW = fur(whiteTex);
+  C.shells = [];
+  const fp = (parent, M, x, y, z, sx, sy, sz, len = 1, rx = 0, ry = 0, rz = 0) => {
+    const m = new THREE.Mesh(SPH_HI, M.base); m.position.set(x, y, z); m.scale.set(sx, sy, sz); m.rotation.set(rx, ry, rz); m.castShadow = true; parent.add(m);
+    for (let i = 0; i < CSH; i++) { const o = (i + 1) * STEP * len, s = new THREE.Mesh(SPH_HI, M.sh[i]); s.position.copy(m.position); s.rotation.copy(m.rotation); s.scale.set(sx + o, sy + o, sz + o); parent.add(s); C.shells.push(s); }
+    return m;
+  };
+  // body
+  fp(C.body, FB, 0, 0, -0.05, 0.58, 0.52, 0.88);
+  fp(C.body, FW, 0, 0.02, 0.48, 0.52, 0.56, 0.46, 1.7);   // the big fluffy chest ruff
+  fp(C.body, FW, 0, -0.22, -0.05, 0.48, 0.32, 0.66, 1.3);
+  for (const s of [1, -1]) fp(C.body, FW, s * 0.3, -0.05, -0.52, 0.3, 0.4, 0.36, 1.3);
+  // head
   C.head.position.set(0, 0.58, 0.82); C.body.add(C.head);
-  C.head.add(mergedMesh([part(SPH, wh, 0, 0, 0, 0.44, 0.4, 0.4), part(SPH, br, 0, 0.16, 0.02, 0.42, 0.29, 0.36),   // white head, brown forehead
-    part(SPH, wh, 0, -0.32, 0, 0.5, 0.3, 0.44),   // fluffy ruff under the chin
-    ...[1, -1].flatMap(s => [
-      part(SPH, dk, s * 0.19, 0.13, 0.2, 0.2, 0.28, 0.2, 0, 0, -s * 0.5),   // dark mask around the eye, up to the ear
-      part(SPH, wh, s * 0.32, -0.14, 0.02, 0.2, 0.24, 0.24),   // fluffy cheek
-      part(CONE, dk, s * 0.28, 0.5, -0.02, 0.17, 0.36, 0.12, 0, 0, -s * 0.35), part(CONE, 0x8a6a58, s * 0.27, 0.48, 0.05, 0.1, 0.25, 0.05, 0, 0, -s * 0.35),   // ears
-      part(SPH, 0x9cc9f0, s * 0.15, 0.09, 0.37, 0.075, 0.07, 0.05), part(SPH, 0x111111, s * 0.15, 0.09, 0.415, 0.025, 0.05, 0.015), part(SPH, 0xffffff, s * 0.15 + 0.02, 0.115, 0.425, 0.015, 0.015, 0.01),   // light blue eyes
-      part(SPH, wh, s * 0.07, -0.12, 0.42, 0.08, 0.065, 0.06),   // whisker pads
-      ...[0, 1, 2].map(i => part(BOX, 0xffffff, s * 0.3, -0.1 + i * 0.03, 0.4, 0.4, 0.006, 0.006, 0, 0, s * (0.12 - i * 0.12)))]),
-    part(CONE, wh, 0, 0.12, 0.36, 0.11, 0.44, 0.07, -0.3),   // the white upside-down V on the face
-    part(SPH, wh, 0, -0.13, 0.25, 0.3, 0.19, 0.22), part(SPH, wh, 0, -0.24, 0.28, 0.1, 0.06, 0.08),   // muzzle + chin
-    part(SPH, pk, 0, -0.03, 0.45, 0.05, 0.035, 0.03)]));   // pink nose
+  fp(C.head, FH, 0, 0, 0, 0.42, 0.38, 0.38, 0.3);
+  fp(C.head, FW, 0, -0.3, -0.02, 0.5, 0.3, 0.42, 1.8);   // ruff under the chin
+  C.eyes = []; C.ears = [];
+  const earOut = new THREE.MeshStandardMaterial({ color: 0x4a3328, map: furStrokeTex, roughness: 0.9 }), earIn = new THREE.MeshStandardMaterial({ color: 0xd8aaa2, roughness: 0.9 });
+  const irisTex = canvasTex(256, 128, (g, w, h) => {
+    const x = w / 4, y = h / 2, gr = g.createRadialGradient(x, y, 0, x, y, 30);
+    gr.addColorStop(0, '#d6ecfc'); gr.addColorStop(0.45, '#8cc4f0'); gr.addColorStop(0.8, '#4f8fcf'); gr.addColorStop(1, '#1f3f66');
+    g.fillStyle = '#1f3f66'; g.fillRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 60; i++) { const a = rr(0, PI * 2), r0 = rr(6, 12), r1 = rr(18, 28); g.strokeStyle = `rgba(255,255,255,${rr(0.08, 0.25)})`; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.stroke(); }
+    g.fillStyle = '#05070a'; g.beginPath(); g.ellipse(x, y, 4, 20, 0, 0, PI * 2); g.fill();   // slit pupil
+  }, false);
+  const eyeMat = new THREE.MeshStandardMaterial({ map: irisTex, roughness: 0.08 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const whisk = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
+  for (const s of [1, -1]) {
+    fp(C.head, FW, s * 0.3, -0.12, 0.02, 0.2, 0.23, 0.23, 1.5);   // fluffy cheeks
+    fp(C.head, FW, s * 0.065, -0.12, 0.33, 0.085, 0.07, 0.07, 0.35);   // whisker pads
+    const eye = new THREE.Group(); eye.position.set(s * 0.15, 0.07, 0.325); eye.rotation.y = s * 0.28; C.head.add(eye); C.eyes.push(eye);
+    const ball = new THREE.Mesh(SPH_HI, eyeMat); ball.scale.set(0.075, 0.068, 0.06); eye.add(ball);
+    const gl = new THREE.Mesh(SPH, glint); gl.position.set(-s * 0.02, 0.025, 0.055); gl.scale.setScalar(0.012); eye.add(gl);
+    const ear = new THREE.Group(); ear.position.set(s * 0.25, 0.36, -0.03); ear.rotation.z = -s * 0.35; C.head.add(ear); C.ears.push(ear);
+    cm(CONE, earOut, 0, 0.13, 0, 0.16, 0.32, 0.1, ear); const inn = cm(CONE, earIn, 0, 0.11, 0.05, 0.1, 0.24, 0.04, ear); inn.castShadow = false;
+    for (let i = 0; i < 6; i++) {   // long white whiskers
+      const w = new THREE.Mesh(CYL, whisk); w.scale.set(0.0035, 0.5, 0.0035); w.position.set(s * 0.3, -0.13 + (i % 3) * 0.025, 0.36 - (i > 2 ? 0.02 : 0));
+      w.rotation.set(0, s * -0.4, s * (1.35 + (i % 3 - 1) * 0.13 + (i > 2 ? 0.05 : 0))); C.head.add(w);
+    }
+  }
+  fp(C.head, FW, 0, -0.22, 0.27, 0.09, 0.06, 0.08, 0.4);   // chin
+  cm(SPH, new THREE.MeshStandardMaterial({ color: 0xe8a0a4, roughness: 0.55 }), 0, -0.03, 0.395, 0.05, 0.034, 0.03, C.head);   // pink nose
+  cm(BOX, new THREE.MeshStandardMaterial({ color: 0x8a6060 }), 0, -0.1, 0.405, 0.006, 0.07, 0.006, C.head);
+  // legs and tail
   for (const [x, z] of [[0.27, 0.5], [-0.27, 0.5], [0.3, -0.5], [-0.3, -0.5]]) {
     const L = new THREE.Group(); L.position.set(x, -0.2, z); C.body.add(L); C.legs.push(L);
-    L.add(mergedMesh([part(SPH, wh, 0, -0.05, 0, 0.22, 0.28, 0.24), part(CYL, wh, 0, -0.4, 0, 0.16, 0.7, 0.16), part(SPH, wh, 0, -0.78, 0.05, 0.19, 0.13, 0.24), part(SPH, 0xf3d6d6, 0, -0.88, 0.05, 0.1, 0.03, 0.12)]));
+    fp(L, FW, 0, -0.05, 0, 0.2, 0.26, 0.22, 1.2); fp(L, FW, 0, -0.42, 0, 0.14, 0.4, 0.14, 0.8); fp(L, FW, 0, -0.8, 0.05, 0.17, 0.11, 0.21, 0.5);
   }
   C.tail.position.set(0, 0.1, -0.85); C.body.add(C.tail);
-  C.tail.add(mergedMesh([part(SPH, 0x5a3d2e, 0, 0, -0.35, 0.2, 0.2, 0.42), part(SPH, 0x5a3d2e, 0, 0, -0.85, 0.27, 0.27, 0.45), part(SPH, 0x4a3226, 0, 0, -1.3, 0.24, 0.24, 0.3)]));
+  fp(C.tail, FT, 0, 0, -0.35, 0.17, 0.17, 0.42, 2); fp(C.tail, FT, 0, 0, -0.85, 0.22, 0.22, 0.45, 2.4); fp(C.tail, FT, 0, 0, -1.25, 0.19, 0.19, 0.28, 2.2);
+  C.blinkT = 3; C.earT = 5;
   // a pink light beam above the tower, so you can find her from anywhere in town
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xff80ab, transparent: true, opacity: 0.25, depthWrite: false }));
   beam.position.set(CAT_POS.x, CAT_POS.y + 20 + 80, CAT_POS.z); scene.add(beam);
@@ -5128,6 +5194,13 @@ function updateCat(dt) {
   C.look += (look - C.look) * Math.min(1, dt * 3);
   C.head.position.y = mix(A.hy, B.hy);
   C.head.rotation.set(mix(A.hx, B.hx) + (C.eatT > 0 ? 0.45 + Math.sin(time * 14) * 0.1 : 0), C.look, mix(A.hz, B.hz) + (C.kosT > 0 ? Math.sin(time * 6) * 0.25 : 0));
+  // blink now and then; slow, loving blinks while you cuddle her; little ear twitches
+  C.blinkT -= dt; if (C.blinkT < -0.14) C.blinkT = rr(2.5, 6);
+  const lid = C.blinkT < 0 ? 0.1 : C.kosT > 0 ? 0.35 : C.back ? 0.6 : 1;
+  for (const e of C.eyes) e.scale.y += (lid - e.scale.y) * Math.min(1, dt * (C.blinkT < 0 ? 40 : 8));
+  C.earT -= dt; if (C.earT < -0.25) C.earT = rr(3, 8);
+  C.ears.forEach((e, i) => { e.rotation.x = C.earT < 0 && i === (Math.floor(C.earT * 100) & 1) ? -0.35 : 0; });
+  if (uf % 20 === 0) { const show = camera.position.distanceTo(CAT_POS) < 160; if (C.shells[0].visible !== show) for (const s of C.shells) s.visible = show; }
   C.legs.forEach((L, i) => { const w = Math.sin(time * 2 + i * 1.7) * 0.15 * e; L.rotation.set(mix(A.legs[i][0], B.legs[i][0]) + w, 0, mix(A.legs[i][1], B.legs[i][1]) + w); });
   C.tail.rotation.set(mix(A.tx, B.tx), mix(A.ty, B.ty) + Math.sin(time * (C.kosT > 0 ? 6 : 1.3)) * 0.35, 0);
   if (C.kosT > 0 && Math.random() < dt * 10) emit(catHeadPos().add(tmpV.set(rr(-2, 2), 2, rr(-2, 2))), tmpV2.set(rr(-1, 1), rr(3, 5), rr(-1, 1)), pick([0xff6fa8, 0xff8fc0, 0xffffff]), rr(0.4, 0.8), 1.2, -1);
