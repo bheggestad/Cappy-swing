@@ -78,6 +78,15 @@ function idag_() {
   return Utilities.formatDate(new Date(), 'Europe/Oslo', 'yyyy-MM-dd');
 }
 
+// dagen runden ble spilt (sendt fra spillet). Mangler den eller er i framtida: i dag. Eldre enn 7 dager: 7 dager siden.
+function dato_(d) {
+  const idag = idag_();
+  d = String(d || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || d > idag) return idag;
+  const uke = Utilities.formatDate(new Date(Date.now() - 7 * 864e5), 'Europe/Oslo', 'yyyy-MM-dd');
+  return d < uke ? uke : d;
+}
+
 function romKode_(r) {
   return String(r || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 }
@@ -114,19 +123,20 @@ function submitScore(e) {
       pts: Math.max(0, Math.min(100000000, Math.floor(Number(e && e.pts) || 0))),
       right: Math.max(0, Math.min(100000, Math.floor(Number(e && e.right) || 0))),
       bosses: Math.max(0, Math.min(1000, Math.floor(Number(e && e.bosses) || 0))),
-      date: idag_(),
+      date: dato_(e && e.date),
     };
-    // alle runder havner på verdenslista, og i tillegg på klasselista hvis et klasserom er valgt
-    const v = nokler_('', entry.date);
+    // alle runder havner på verdenslista, og i tillegg på klasselista hvis et klasserom er valgt.
+    // Dagens liste får bare runder som ble spilt i dag (en runde fra i går teller ikke på dagens liste).
+    const idag = idag_(), v = nokler_('', idag), iDag = entry.date === idag;
     leggTil_(v.all, entry, MAKS_SCORES);
-    leggTil_(v.dag, entry, 30);
+    if (iDag) leggTil_(v.dag, entry, 30);
     if (rom) {
-      const k = nokler_(rom, entry.date);
+      const k = nokler_(rom, idag);
       leggTil_(k.all, entry, MAKS_SCORES);
-      leggTil_(k.dag, entry, 30);
+      if (iDag) leggTil_(k.dag, entry, 30);
     }
     const props = PropertiesService.getScriptProperties();
-    props.getKeys().forEach(key => { if (key.indexOf('dag_') === 0 && key.slice(-10) !== entry.date) props.deleteProperty(key); });
+    props.getKeys().forEach(key => { if (key.indexOf('dag_') === 0 && key.slice(-10) !== idag) props.deleteProperty(key); });
     return getScores(rom);
   } finally {
     lock.releaseLock();

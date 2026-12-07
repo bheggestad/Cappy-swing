@@ -2773,6 +2773,7 @@ function addPoints(n, pos, label, big = false) {
   if (hasPower('krone')) n *= 2;
   if (!G.settings.math) n = Math.round(n / 2);   // free play gives half – math pays off on the highscore
   G.points += n; G.total += n; G.run.pts += n;
+  if (!G.run.date) G.run.date = todayStr();   // the day this run started (points never carry over to the next day)
   if (pos && label) { popup(`+${n} ${label}`, pos, big ? '#7dff9b' : '#ffe14d', big ? 30 : 22); sfx(big ? 'cash' : 'score', 0.08); }
 }
 
@@ -3538,7 +3539,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207100446';
+const BUILD = '20261207101225';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -3599,22 +3600,34 @@ function renderHS(el) {
 }
 const normHS = l => Array.isArray(l) ? { all: l, today: l.filter(e => e.date === todayStr()) } : (l || { all: [], today: [] });
 function loadGlobalHS(cb) { if (!HAS_SERVER) return; server('getScores', [room], l => { globalHS = normHS(l); cb && cb(); }); }
+// runs that are not on the server yet wait in G.pending (all of them, not just the last one) until they get through
+if (!Array.isArray(G.pending)) G.pending = [];
+if (G.pendingHS) { if (!G.pending.some(x => x.id === G.pendingHS.id)) G.pending.push(G.pendingHS); delete G.pendingHS; }
 function submitGlobal(e) {
   if (!HAS_SERVER) return;
   server('submitScore', [e], l => {
-    globalHS = normHS(l);
-    if (G.pendingHS && G.pendingHS.id === e.id) { delete G.pendingHS; save(); }
+    G.pending = G.pending.filter(x => x.id !== e.id); save();
+    if ((e.room || '') === room) globalHS = normHS(l); else loadGlobalHS(() => { renderHS($('hsOver')); renderHS($('hsStart')); });
     renderHS($('hsOver')); renderHS($('hsStart'));
   });
 }
-// a finished run goes on the list: locally right away, and to the class list when running in Apps Script
+// a finished run goes on the list: locally right away, and to the class list when running in Apps Script.
+// It counts for the day the run was played (a run never carries points over to the next day)
 function recordRun(r, name) {
   if (!r || r.pts <= 0) return null;
-  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: cleanName(name) || 'Cappy', pts: Math.round(r.pts), right: r.right, bosses: r.bosses, date: todayStr(), room };
+  const e = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7), name: cleanName(name) || 'Cappy', pts: Math.round(r.pts), right: r.right, bosses: r.bosses, date: r.date || todayStr(), room };
   const l = localHS(); l.push(e); l.sort((a, b) => b.pts - a.pts);
-  try { localStorage.setItem('cappyHigh', JSON.stringify(l.filter((x, i) => i < 30 || x.date === e.date).slice(0, 200))); } catch (err) { }
-  if (HAS_SERVER) { G.pendingHS = e; save(); submitGlobal(e); }
+  try { localStorage.setItem('cappyHigh', JSON.stringify(l.filter((x, i) => i < 30 || x.date === todayStr()).slice(0, 200))); } catch (err) { }
+  if (HAS_SERVER) { G.pending.push(e); G.pending = G.pending.slice(-20); save(); submitGlobal(e); }
   return e;
+}
+// new day = new run: a run left over from an earlier day (game closed without ending the run) goes on the list for that day
+function closeOldRun() {
+  if (G.run.pts > 0 && G.run.date && G.run.date !== todayStr()) {
+    recordRun({ ...G.run }, nick() || 'Cappy'); G.run = { pts: 0, right: 0, bosses: 0 }; save();
+    return true;
+  }
+  return false;
 }
 function resetInventory() {
   Object.assign(G, { points: 0, coins: 0, owned: ['klassisk'], skin: 'klassisk', cape: '', hat: '', pet: '' });
@@ -3670,7 +3683,9 @@ addEventListener('pagehide', () => {
   if (!running || gameOverOn || G.run.pts <= 0) return;
   recordRun({ ...G.run }, nick() || 'Cappy'); G.run = { pts: 0, right: 0, bosses: 0 }; save();
 });
-if (HAS_SERVER && G.pendingHS) submitGlobal(G.pendingHS);
+if (HAS_SERVER) G.pending.slice().forEach(submitGlobal);
+closeOldRun();
+if (G.run.pts > 0 && !G.run.date) { G.run.date = todayStr(); save(); }   // older saves did not know the day
 
 // ---------------------------------------------------------------- classroom: own highscore list + see classmates live (needs the Google Apps Script link)
 const ghosts = new Map();
@@ -3854,7 +3869,9 @@ renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsStart')));
 let hsDay = todayStr();
 setInterval(() => {
   const d = todayStr(); if (d === hsDay) return; hsDay = d;
-  if (globalHS) globalHS.today = [];
+  if (globalHS) { globalHS.today = []; globalHS.rToday = []; }
+  // playing over midnight: yesterday's run goes on yesterday's list, and a new run starts at 0 (you keep your things)
+  if (closeOldRun() && running && !gameOverOn) msg('🌅 Ny dag – ny runde! Gårsdagens poeng er lagret på highscorelista.', '#ffe680');
   renderHS($('hsStart')); renderHS($('hsOver'));
   loadGlobalHS(() => { renderHS($('hsStart')); renderHS($('hsOver')); });
 }, 30000);
