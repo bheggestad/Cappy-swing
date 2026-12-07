@@ -1097,14 +1097,15 @@ const hatAnchor = new THREE.Group(); hatAnchor.position.set(0, 2.26, 1.3); cBody
 const MOUTH = new V3(0, 1.45, 2.42);
 // ---- Ragdoll-Cappy (the prize from the cat on the cat tower): cream fur, dark brown points, pointy ears, a bushy tail and blue eyes
 let catMode = 0;   // seconds left as a ragdoll
-const RAGDOLL_SKIN = { id: 'ragdoll', name: 'Ragdoll-Cappy', price: 0, body: 0xf1e4d2, dark: 0x6b4a3a };
+const RAGDOLL_SKIN = { id: 'ragdoll', name: 'Ragdoll-Cappy', price: 0, body: 0xf8f3ec, dark: 0x4a3328 };
 const catBits = new THREE.Group(); catBits.visible = false; cBody.add(catBits);
 function unflop() { P.flop = 0; P.idleT = 0; cBody.rotation.z = 0; for (const l of legs) l.rotation.z = 0; }
 {
-  const blue = new THREE.MeshStandardMaterial({ color: 0x3f9be0, roughness: 0.2 }), earIn = new THREE.MeshStandardMaterial({ color: 0xf2a6b8, roughness: 0.8 });
+  const blue = new THREE.MeshStandardMaterial({ color: 0x8cc4f0, roughness: 0.2 }), earIn = new THREE.MeshStandardMaterial({ color: 0xf2a6b8, roughness: 0.8 });
   for (const s of [1, -1]) {
     const ear = cm(CONE, darkMat, s * 0.32, 2.42, 1.08, 0.2, 0.42, 0.13, catBits); ear.rotation.z = -s * 0.3;
     const inn = cm(CONE, earIn, s * 0.31, 2.4, 1.15, 0.12, 0.3, 0.05, catBits); inn.rotation.z = -s * 0.3;
+    cm(SPH, darkMat, s * 0.4, 1.95, 1.57, 0.2, 0.22, 0.13, catBits);   // dark patch around the eye
     cm(SPH, blue, s * 0.41, 1.93, 1.64, 0.11, 0.11, 0.1, catBits);
     cm(SPH, blackMat, s * 0.43, 1.93, 1.72, 0.045, 0.075, 0.03, catBits);
     cm(SPH, glintMat, s * 0.45, 1.98, 1.74, 0.025, 0.025, 0.02, catBits);
@@ -3638,7 +3639,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207191939';
+const BUILD = '20261207195954';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -4509,7 +4510,7 @@ function drawMinimap() {
   for (let bx = -N; bx <= N; bx++) for (let bz = -N; bz <= N; bz++) {
     const boss = isBossBlock(bx, bz);
     const sp = specialBlock(bx, bz);
-    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'sko' ? '#8d6e63' : sp === 'skjerf' ? '#388e3c' : sp === 'katt' ? '#ad1457' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
+    mm.fillStyle = bx === 0 && bz === 0 ? '#5e9c45' : boss ? '#7a2a3a' : sp === 'arena' ? '#6a1b9a' : sp === 'kappe' ? '#c2185b' : sp === 'bil' ? '#0277bd' : sp === 'sko' ? '#8d6e63' : sp === 'skjerf' ? '#388e3c' : sp === 'katt' ? '#ff80ab' : sp === 'bro' ? '#1565c0' : sp === 'kart' ? '#424242' : sp === 'mole' || sp === 'balloon' ? '#ad1457' : sp ? '#2e7d32' : '#8c8f96';
     mm.fillRect(bx * CELL - 30, bz * CELL - 30, 60, 60);
   }
   const dot = (x, z, r, col) => { mm.fillStyle = col; mm.beginPath(); mm.arc(x, z, r * S, 0, PI * 2); mm.fill(); };
@@ -4531,6 +4532,21 @@ function drawMinimap() {
   mm.restore();
   mm.setTransform(1, 0, 0, 1, 0, 0);
   mm.fillStyle = '#fff'; mm.beginPath(); mm.moveTo(C, C - 8); mm.lineTo(C - 6, C + 6); mm.lineTo(C + 6, C + 6); mm.closePath(); mm.fill();
+  // world point -> minimap pixel (the map turns with the camera)
+  const scr = (x, z) => { const dx = x - P.pos.x, dz = z - P.pos.z; return [C + a * dx + c * dz, C + b * dx + d * dz]; };
+  // north arrow on the rim (north = -z)
+  { const nl = Math.hypot(c, d), nx = -c / nl, ny = -d / nl, R = C - 11, px = C + nx * R, py = C + ny * R;
+    mm.save(); mm.translate(px, py); mm.rotate(Math.atan2(nx, -ny));
+    mm.fillStyle = '#e53935'; mm.strokeStyle = '#fff'; mm.lineWidth = 2;
+    mm.beginPath(); mm.moveTo(0, -10); mm.lineTo(-7, 6); mm.lineTo(7, 6); mm.closePath(); mm.fill(); mm.stroke();
+    mm.restore();
+    mm.fillStyle = '#fff'; mm.font = 'bold 12px Segoe UI, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle';
+    mm.fillText('N', C + nx * (R - 15), C + ny * (R - 15)); }
+  // the cat tower: a cat icon, stuck to the rim when it is off the map so it points the way
+  { let [x, y] = scr(CAT_TOWER.x, CAT_TOWER.z); const dx = x - C, dy = y - C, l = Math.hypot(dx, dy), R = C - 13;
+    if (l > R) { x = C + dx / l * R; y = C + dy / l * R; }
+    mm.fillStyle = '#ff80ab'; mm.strokeStyle = '#fff'; mm.lineWidth = 2; mm.beginPath(); mm.arc(x, y, 10, 0, PI * 2); mm.fill(); mm.stroke();
+    mm.font = '13px Segoe UI Emoji, sans-serif'; mm.textAlign = 'center'; mm.textBaseline = 'middle'; mm.fillText('🐈', x, y + 1); }
 }
 
 // ---------------------------------------------------------------- world-space labels that can be redrawn (answers on hoops/targets)
@@ -5026,25 +5042,36 @@ function storeInteract() {
 const CAT_K = 4.5, CAT_POS = new V3(CAT_TOWER.x, CAT_TOWER.top, CAT_TOWER.z), CAT_KOS = 3, CAT_TIME = 300;
 const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Group(), tail: new THREE.Group(), legs: [], w: 0, back: false, backT: 0, nextFlop: 30, fed: false, kos: 0, eatT: 0, kosT: 0, sayT: 0, look: 0 };
 {
-  const C = CAT, cr = 0xf3e8d8, wh = 0xfdfaf4, pt = 0x6b4a3a, pk = 0xf2a6b8;
+  // looks like a real seal-bicolour ragdoll: mostly white and very fluffy, a dark brown mask around the eyes split by a
+  // white upside-down V, light blue eyes, pink nose, dark ears, a light brown saddle on the back and a dark bushy tail
+  const C = CAT, wh = 0xffffff, dk = 0x3e2a20, br = 0x6e5242, sad = 0xc7ae96, pk = 0xf0a0a5;
   C.g.position.copy(CAT_POS); C.g.rotation.y = -PI / 2; C.g.scale.setScalar(CAT_K); scene.add(C.g);   // looks towards the park
   C.g.add(C.body);
-  C.body.add(mergedMesh([part(SPH, cr, 0, 0, -0.05, 0.56, 0.5, 0.85), part(SPH, wh, 0, -0.12, 0.38, 0.44, 0.42, 0.42), part(SPH, wh, 0, -0.22, -0.05, 0.42, 0.3, 0.62),
-    part(SPH, 0xe2cdb3, 0, 0.2, -0.3, 0.45, 0.32, 0.5)]));
-  C.head.position.set(0, 0.5, 0.78); C.body.add(C.head);
-  C.head.add(mergedMesh([part(SPH, cr, 0, 0, 0, 0.42, 0.37, 0.38), part(SPH, wh, 0, -0.17, 0.1, 0.36, 0.22, 0.3),   // head + fluffy white cheeks
-    part(SPH, pt, 0, 0.02, 0.2, 0.27, 0.24, 0.2),   // the dark face mask
-    part(CONE, pt, 0.24, 0.36, -0.02, 0.15, 0.3, 0.1, 0, 0, -0.35), part(CONE, pt, -0.24, 0.36, -0.02, 0.15, 0.3, 0.1, 0, 0, 0.35),
-    part(CONE, pk, 0.23, 0.34, 0.03, 0.09, 0.2, 0.04, 0, 0, -0.35), part(CONE, pk, -0.23, 0.34, 0.03, 0.09, 0.2, 0.04, 0, 0, 0.35),
-    ...[1, -1].flatMap(s => [part(SPH, 0x3f9be0, s * 0.13, 0.07, 0.34, 0.085, 0.085, 0.06), part(SPH, 0x111111, s * 0.135, 0.07, 0.39, 0.03, 0.06, 0.02), part(SPH, 0xffffff, s * 0.13 + 0.02, 0.1, 0.405, 0.018, 0.018, 0.01),
-      part(SPH, wh, s * 0.05, -0.1, 0.37, 0.06, 0.05, 0.05), ...[0, 1, 2].map(i => part(BOX, 0xffffff, s * 0.27, -0.08 + i * 0.03, 0.34, 0.32, 0.006, 0.006, 0, 0, s * (0.12 - i * 0.12)))]),
-    part(SPH, pk, 0, -0.04, 0.4, 0.045, 0.03, 0.025)]));
+  C.body.add(mergedMesh([part(SPH, wh, 0, 0, -0.05, 0.6, 0.55, 0.9), part(SPH, wh, 0, 0, 0.5, 0.55, 0.58, 0.5),   // body + big white chest ruff
+    part(SPH, sad, 0, 0.25, -0.3, 0.5, 0.33, 0.62), part(SPH, 0xa88c75, 0, 0.34, -0.35, 0.34, 0.22, 0.5),   // light brown saddle
+    part(SPH, wh, 0, -0.25, -0.05, 0.5, 0.32, 0.68), part(SPH, wh, 0.3, -0.05, -0.55, 0.3, 0.4, 0.36), part(SPH, wh, -0.3, -0.05, -0.55, 0.3, 0.4, 0.36)]));
+  C.head.position.set(0, 0.58, 0.82); C.body.add(C.head);
+  C.head.add(mergedMesh([part(SPH, wh, 0, 0, 0, 0.44, 0.4, 0.4), part(SPH, br, 0, 0.16, 0.02, 0.42, 0.29, 0.36),   // white head, brown forehead
+    part(SPH, wh, 0, -0.32, 0, 0.5, 0.3, 0.44),   // fluffy ruff under the chin
+    ...[1, -1].flatMap(s => [
+      part(SPH, dk, s * 0.19, 0.13, 0.2, 0.2, 0.28, 0.2, 0, 0, -s * 0.5),   // dark mask around the eye, up to the ear
+      part(SPH, wh, s * 0.32, -0.14, 0.02, 0.2, 0.24, 0.24),   // fluffy cheek
+      part(CONE, dk, s * 0.28, 0.5, -0.02, 0.17, 0.36, 0.12, 0, 0, -s * 0.35), part(CONE, 0x8a6a58, s * 0.27, 0.48, 0.05, 0.1, 0.25, 0.05, 0, 0, -s * 0.35),   // ears
+      part(SPH, 0x9cc9f0, s * 0.15, 0.09, 0.37, 0.075, 0.07, 0.05), part(SPH, 0x111111, s * 0.15, 0.09, 0.415, 0.025, 0.05, 0.015), part(SPH, 0xffffff, s * 0.15 + 0.02, 0.115, 0.425, 0.015, 0.015, 0.01),   // light blue eyes
+      part(SPH, wh, s * 0.07, -0.12, 0.42, 0.08, 0.065, 0.06),   // whisker pads
+      ...[0, 1, 2].map(i => part(BOX, 0xffffff, s * 0.3, -0.1 + i * 0.03, 0.4, 0.4, 0.006, 0.006, 0, 0, s * (0.12 - i * 0.12)))]),
+    part(CONE, wh, 0, 0.12, 0.36, 0.11, 0.44, 0.07, -0.3),   // the white upside-down V on the face
+    part(SPH, wh, 0, -0.13, 0.25, 0.3, 0.19, 0.22), part(SPH, wh, 0, -0.24, 0.28, 0.1, 0.06, 0.08),   // muzzle + chin
+    part(SPH, pk, 0, -0.03, 0.45, 0.05, 0.035, 0.03)]));   // pink nose
   for (const [x, z] of [[0.27, 0.5], [-0.27, 0.5], [0.3, -0.5], [-0.3, -0.5]]) {
     const L = new THREE.Group(); L.position.set(x, -0.2, z); C.body.add(L); C.legs.push(L);
-    L.add(mergedMesh([part(SPH, cr, 0, -0.05, 0, 0.2, 0.25, 0.22), part(CYL, cr, 0, -0.4, 0, 0.14, 0.7, 0.14), part(SPH, wh, 0, -0.78, 0.05, 0.17, 0.12, 0.22), part(SPH, pk, 0, -0.86, 0.05, 0.1, 0.03, 0.12)]));
+    L.add(mergedMesh([part(SPH, wh, 0, -0.05, 0, 0.22, 0.28, 0.24), part(CYL, wh, 0, -0.4, 0, 0.16, 0.7, 0.16), part(SPH, wh, 0, -0.78, 0.05, 0.19, 0.13, 0.24), part(SPH, 0xf3d6d6, 0, -0.88, 0.05, 0.1, 0.03, 0.12)]));
   }
-  C.tail.position.set(0, 0.1, -0.82); C.body.add(C.tail);
-  C.tail.add(mergedMesh([part(SPH, pt, 0, 0, -0.4, 0.17, 0.17, 0.45), part(SPH, pt, 0, 0, -0.9, 0.21, 0.21, 0.4), part(SPH, 0x5a3b2c, 0, 0, -1.25, 0.18, 0.18, 0.22)]));
+  C.tail.position.set(0, 0.1, -0.85); C.body.add(C.tail);
+  C.tail.add(mergedMesh([part(SPH, 0x5a3d2e, 0, 0, -0.35, 0.2, 0.2, 0.42), part(SPH, 0x5a3d2e, 0, 0, -0.85, 0.27, 0.27, 0.45), part(SPH, 0x4a3226, 0, 0, -1.3, 0.24, 0.24, 0.3)]));
+  // a pink light beam above the tower, so you can find her from anywhere in town
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xff80ab, transparent: true, opacity: 0.25, depthWrite: false }));
+  beam.position.set(CAT_POS.x, CAT_POS.y + 20 + 80, CAT_POS.z); scene.add(beam);
   // speech bubble you can see from far away, and a sign on the tower
   const bub = textSprite('🐟 Mjau! Fisk og kos, takk! 💕', 'rgba(255,255,255,0.92)', '#ad1457', 512, 64, 'bold 34px Segoe UI, sans-serif');
   bub.scale.set(26, 3.25, 1); bub.position.set(CAT_POS.x, CAT_POS.y + 15, CAT_POS.z); scene.add(bub); C.bubble = bub;
@@ -5071,7 +5098,7 @@ const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Gro
   sg.scale.set(6, 0.75, 1); scene.add(sg); fixSign(sg, -PI / 2, new V3(s.x - 0.75, 3.95, s.z));
   addAABB(s.x - 0.65, s.x + 0.65, 0, 1.25, s.z - 2.2, s.z + 2.2);
 }
-const CAT_SIT = { by: 0.75, bz: -0.15, bx: -0.6, brz: 0, hy: 0.5, hx: 0.5, hz: 0, legs: [[0.6, 0], [0.6, 0], [-0.97, 0], [-0.97, 0]], tx: 0.6, ty: 0.9 };
+const CAT_SIT = { by: 0.75, bz: -0.15, bx: -0.6, brz: 0, hy: 0.58, hx: 0.5, hz: 0, legs: [[0.6, 0], [0.6, 0], [-0.97, 0], [-0.97, 0]], tx: 0.6, ty: 0.9 };
 const CAT_BACK = { by: 0.55, bz: 0, bx: 0, brz: PI * 0.96, hy: 0.12, hx: -0.15, hz: 0.35, legs: [[-0.7, 0.8], [-0.9, -0.7], [0.8, 0.9], [0.6, -1.0]], tx: 0, ty: 0.4 };
 const catHeadPos = () => CAT.head.getWorldPosition(new V3());
 function updateCat(dt) {
