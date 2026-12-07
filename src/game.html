@@ -3668,7 +3668,7 @@ const myId = (() => { try { let i = localStorage.getItem('cappyId'); if (!i) { i
 const cleanRoom = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 function setRoom(c) {
   room = cleanRoom(c); try { localStorage.setItem('cappyRoom', room); } catch (e) { }
-  globalHS = null; for (const g of ghosts.values()) scene.remove(g.mesh); ghosts.clear(); lastPeers = [];
+  globalHS = null; for (const g of ghosts.values()) removeMate(g); ghosts.clear(); lastPeers = [];
   renderRoomBox(); renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsStart'))); syncRoom();
 }
 function renderRoomBox() {
@@ -3689,7 +3689,10 @@ function syncRoom() {
   syncBusy = true;
   const r1 = v => Math.round(v * 10) / 10;
   const sbd = Math.min(600, SB.pending); SB.pending -= sbd;   // damage on the super-boss since last time
-  const me = { id: myId, name: nick() || 'Cappy', x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), yaw: r1(P.yaw), skin: P.skinRent ? P.skinRent.id : G.skin, pts: Math.round(G.run.pts), on: running && !gameOverOn ? 1 : 0, sbd };
+  const me = { id: myId, name: nick() || 'Cappy', x: r1(P.pos.x), y: r1(P.pos.y), z: r1(P.pos.z), yaw: r1(P.yaw), skin: P.skinRent ? P.skinRent.id : G.skin, pts: Math.round(G.run.pts), on: running && !gameOverOn ? 1 : 0, sbd,
+    // what the others should see: the thing in the tongue, the side-kick, the hat (superpower hat first) and the cape
+    held: P.held ? P.held.type : '', pet: P.petRent ? P.petRent.id : (G.pet || ''),
+    hat: P.powers.konge > 0 ? 'konge' : (P.pOrder[P.pOrder.length - 1] || G.hat || ''), cape: P.kingCape ? '_konge' : (G.cape || '') };
   server('sync', [room, me], res => {
     syncBusy = false;
     if (Array.isArray(res)) onPeers(res); else { onPeers((res && res.peers) || []); if (res && res.sb) onSuper(res.sb); }
@@ -3700,11 +3703,56 @@ function makeMate(p) {
   const s = SKINS.find(k => k.id === p.skin) || SKINS[0], c = s.body, d = s.dark, g = new THREE.Group();
   const parts = [part(SPH, c, 0, 1.12, -0.05, 0.9, 0.84, 1.3), part(SPH, c, 0, 1.2, -0.78, 0.86, 0.88, 0.8), part(SPH, c, 0, 1.42, 0.8, 0.66, 0.68, 0.6), part(SPH, c, 0, 1.7, 1.35, 0.55, 0.58, 0.78),
     part(SPH, d, 0, 1.7, 2.04, 0.42, 0.3, 0.42), part(SPH, 0x111111, 0.4, 1.93, 1.62, 0.085, 0.085, 0.085), part(SPH, 0x111111, -0.4, 1.93, 1.62, 0.085, 0.085, 0.085),
-    part(SPH, d, 0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, d, -0.3, 2.18, 1.0, 0.13, 0.11, 0.07)];
-  for (const [x, z] of [[0.42, 0.85], [-0.42, 0.85], [0.48, -0.9], [-0.48, -0.9]]) parts.push(part(CYL, d, x, 0.4, z, 0.16, 0.8, 0.16));
-  g.add(mergedMesh(parts));
+    part(SPH, 0xffffff, 0.43, 1.97, 1.66, 0.03, 0.03, 0.03), part(SPH, 0xffffff, -0.37, 1.97, 1.66, 0.03, 0.03, 0.03),
+    part(SPH, d, 0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, d, -0.3, 2.18, 1.0, 0.13, 0.11, 0.07), part(SPH, 0x2a1a12, 0, 1.76, 2.38, 0.16, 0.09, 0.06)];
+  const body = mergedMesh(parts); body.castShadow = true; g.add(body);
+  // legs on their own pivots, so they can walk
+  g.legs = [];
+  for (const [x, z] of [[0.42, 0.85], [-0.42, 0.85], [0.48, -0.9], [-0.48, -0.9]]) {
+    const l = mergedMesh([part(CYL, d, 0, -0.4, 0, 0.16, 0.8, 0.16)]); l.position.set(x, 0.8, z); g.add(l); g.legs.push(l);
+  }
+  g.body = body;
   const lab = textSprite(p.name, 'rgba(0,0,0,0.6)', '#7dff9b'); lab.scale.set(4, 1, 1); lab.position.y = 3.6; g.add(lab);
   return g;
+}
+// ---- what a classmate is wearing / holding: hat, cape, the thing in the tongue, and the side-kick
+const mateCapeMats = {};
+function mateGear(g, p) {
+  const M = g.mesh;
+  if (g.hatId !== (p.hat || '')) {   // hat: a superpower hat, or a cosmetic hat from the shop
+    g.hatId = p.hat || ''; if (g.hatMesh) M.remove(g.hatMesh); g.hatMesh = null;
+    const h = HATS.find(x => x.id === g.hatId);
+    const m = CAPS[g.hatId] ? makeHat(g.hatId) : h ? (h.model ? makeHat(h.model) : makeCosmeticHat(h.id)) : null;
+    if (m) { m.position.set(0, 2.26, 1.3); M.add(m); g.hatMesh = m; }
+  }
+  if (g.capeId !== (p.cape || '')) {   // cape
+    g.capeId = p.cape || ''; if (g.capeMesh) M.remove(g.capeMesh); g.capeMesh = null;
+    const c = g.capeId === '_konge' ? KING_CAPE : CAPES.find(k => k.id === g.capeId);
+    if (c) {
+      const mat = mateCapeMats[c.id] || (mateCapeMats[c.id] = new THREE.MeshStandardMaterial({ map: capeTex(c), side: THREE.DoubleSide, roughness: 0.8, metalness: c.metal ? 0.6 : 0 }));
+      const geo = new THREE.PlaneGeometry(CAPE_W, CAPE_L); geo.translate(0, -CAPE_L / 2, 0);
+      const cm = new THREE.Mesh(geo, mat); cm.position.set(0, 2.24, 0.6); cm.rotation.x = 1.62; M.add(cm); g.capeMesh = cm;
+    }
+  }
+  if (g.heldId !== (p.held || '')) {   // the thing in the tongue: a copy of one of the same kind in this town
+    g.heldId = p.held || ''; if (g.heldMesh) scene.remove(g.heldMesh); g.heldMesh = null;
+    const src = TYPES[g.heldId] && (entities.find(e => e.type === g.heldId && e.mesh && e.mesh.visible && !e.dead) || entities.find(e => e.type === g.heldId && e.mesh));
+    if (src) {
+      g.heldMesh = src.mesh.clone(); g.heldMesh.visible = true;
+      if (src.mesh.scale.x < 0.5) g.heldMesh.scale.setScalar(1); else g.heldMesh.scale.copy(src.mesh.scale);
+      scene.add(g.heldMesh);
+    }
+  }
+  if (g.petId !== (p.pet || '')) {   // side-kick
+    g.petId = p.pet || ''; if (g.pet) scene.remove(g.pet.mesh); g.pet = null;
+    const def = PETS.find(x => x.id === g.petId), m = def && makePet(def.id);
+    if (m) { m.position.copy(M.position).add(new V3(1.5, 0, -2)); scene.add(m); g.pet = { def, mesh: m, hop: 0 }; }
+  }
+}
+function removeMate(g) {
+  scene.remove(g.mesh);
+  if (g.heldMesh) scene.remove(g.heldMesh);
+  if (g.pet) scene.remove(g.pet.mesh);
 }
 function onPeers(list) {
   lastPeers = list.filter(p => p && p.id !== myId);
@@ -3714,15 +3762,16 @@ function onPeers(list) {
     let g = ghosts.get(p.id);
     if (!g || g.name !== p.name || g.skin !== p.skin) {
       const pos = g ? g.mesh.position.clone() : new V3(p.x, p.y, p.z);
-      if (g) scene.remove(g.mesh);
+      if (g) removeMate(g);
       g = { mesh: makeMate(p), target: new V3(), name: p.name, skin: p.skin }; g.mesh.position.copy(pos); scene.add(g.mesh); ghosts.set(p.id, g);
     }
+    mateGear(g, p);
     // glide at an even speed from where the classmate is now to the new position, over about the time until the next update
     const now = performance.now();
     g.from = g.mesh.position.clone(); g.lt = 0; g.dur = clamp(((now - (g.last || now - 3000)) / 1000) * 1.05, 0.5, 5); g.last = now;
     g.target.set(p.x, p.y, p.z); g.yaw = p.yaw; g.pts = p.pts; g.mesh.visible = !!p.on;
   }
-  for (const [id, g] of ghosts) if (!seen.has(id)) { scene.remove(g.mesh); ghosts.delete(id); }
+  for (const [id, g] of ghosts) if (!seen.has(id)) { removeMate(g); ghosts.delete(id); }
   const on = lastPeers.filter(p => p.on).length;
   if ($('roomOn')) $('roomOn').textContent = `${lastPeers.length + 1} i klasserommet nå (${on + (running ? 1 : 0)} spiller)`;
   renderRoomHud();
@@ -3737,11 +3786,39 @@ function renderRoomHud() {
 }
 function updateGhosts(dt) {
   for (const g of ghosts.values()) {
-    if (!g.mesh.visible) continue;
+    const vis = g.mesh.visible;
+    if (g.heldMesh) g.heldMesh.visible = vis;
+    if (g.pet) g.pet.mesh.visible = vis;
+    if (!vis) continue;
     if (!g.from || g.from.distanceTo(g.target) > 120) { g.mesh.position.copy(g.target); g.from = g.target.clone(); }
+    const M = g.mesh, prev = tmpV.copy(M.position);
     g.lt = (g.lt || 0) + dt;
-    g.mesh.position.copy(g.from).lerp(g.target, Math.min(1, g.lt / (g.dur || 3)));
-    g.mesh.rotation.y = lerpAngle(g.mesh.rotation.y, g.yaw || 0, dt * 4);
+    M.position.copy(g.from).lerp(g.target, Math.min(1, g.lt / (g.dur || 3)));
+    M.rotation.y = lerpAngle(M.rotation.y, g.yaw || 0, dt * 4);
+    // walking legs and a little bob while moving
+    const sp = Math.hypot(M.position.x - prev.x, M.position.z - prev.z) / Math.max(dt, 1e-4);
+    g.ph = (g.ph || 0) + dt * Math.min(sp, 25) * 0.9;
+    const sw = sp > 0.5 ? Math.sin(g.ph) * Math.min(0.7, sp * 0.06) : 0;
+    if (M.legs) M.legs.forEach((l, i) => { l.rotation.x += ((i === 0 || i === 3 ? sw : -sw) - l.rotation.x) * Math.min(1, dt * 12); });
+    if (M.body) M.body.position.y = sp > 0.5 ? Math.abs(Math.sin(g.ph)) * 0.08 : 0;
+    if (g.capeMesh) g.capeMesh.rotation.x = 1.62 + clamp(sp / 35, 0, 1) * 0.32 + Math.sin(time * 4 + g.ph) * 0.04;
+    if (g.hatMesh && g.hatMesh.userData.spin) g.hatMesh.userData.spin.rotation.y += dt * 15;
+    // the thing in the tongue is carried over the head, like your own
+    if (g.heldMesh) {
+      g.heldMesh.position.set(M.position.x, M.position.y + 3.2 + (TYPES[g.heldId] ? TYPES[g.heldId].hh * 0.3 : 0), M.position.z);
+      g.heldMesh.rotation.set(0.15, M.rotation.y + Math.sin(time * 2) * 0.2, 0.1);
+    }
+    // the side-kick follows behind, a little to the side (flying ones hover)
+    if (g.pet) {
+      const pt = g.pet, m = pt.mesh, yaw = M.rotation.y;
+      const tx = M.position.x - Math.sin(yaw) * 2.6 + Math.cos(yaw) * 1.3, tz = M.position.z - Math.cos(yaw) * 2.6 - Math.sin(yaw) * 1.3;
+      const dx = tx - m.position.x, dz = tz - m.position.z, d = Math.hypot(dx, dz);
+      const ty = pt.def.fly ? M.position.y + 1.6 + Math.sin(time * 3) * 0.25 : M.position.y + Math.abs(Math.sin(pt.hop)) * 0.25;
+      if (d > 30) m.position.set(tx, ty, tz);
+      else if (d > 0.3) { const s = Math.min(d * 4, pt.def.fly ? 60 : 26); m.position.x += dx / d * s * dt; m.position.z += dz / d * s * dt; m.rotation.set(0, Math.atan2(dx, dz), 0); pt.hop += dt * s * 2.2; }
+      else m.rotation.set(0, lerpAngle(m.rotation.y, yaw, dt * 3), 0);
+      m.position.y += (ty - m.position.y) * Math.min(1, dt * (pt.def.fly ? 5 : 12));
+    }
   }
 }
 renderRoomBox();

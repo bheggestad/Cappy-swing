@@ -160,6 +160,10 @@ function sjekkKlasserom(kode) {
   return !!kode && !!PropertiesService.getScriptProperties().getProperty('rom_' + kode);
 }
 
+function ord_(s) {
+  return String(s || '').replace(/[^a-z_]/g, '').slice(0, 16);
+}
+
 // Hver spiller sender posisjonen sin ca. hvert 3. sekund og får tilbake de andre i klasserommet.
 // Lagres bare i cache (forsvinner av seg selv etter 30 sekunder uten oppdatering).
 function sync(kode, me) {
@@ -172,6 +176,8 @@ function sync(kode, me) {
     id: id, name: String(me.name || 'Cappy').replace(/[<>]/g, '').trim().slice(0, 16) || 'Cappy',
     x: num(me.x, 2000), y: num(me.y, 2000), z: num(me.z, 2000), yaw: num(me.yaw, 100),
     skin: String(me.skin || '').replace(/[^a-z]/g, '').slice(0, 16), pts: Math.max(0, Math.floor(Number(me.pts) || 0)), on: me.on ? 1 : 0,
+    // det de andre ser: tingen i tunga, sidekicken, hatten og kappa
+    held: ord_(me.held), pet: ord_(me.pet), hat: ord_(me.hat), cape: ord_(me.cape),
   };
   const cache = CacheService.getScriptCache();
   cache.put('p_' + kode + '_' + id, JSON.stringify(data), 30);
