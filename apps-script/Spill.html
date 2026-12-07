@@ -85,6 +85,23 @@
   #roomBox button { font-size: 14px; padding: 4px 10px; margin: 3px 0 0 4px; }
   #roomHud { position: absolute; top: 202px; right: 14px; background: rgba(0,0,0,.45); border-radius: 10px; padding: 5px 9px; font-size: 13px; color: #fff; text-align: right; pointer-events: none; z-index: 4; }
   #mPad button { font-size: 30px; padding: 10px 0; margin: 0; }
+  /* mattetime + teacher panel */
+  #mtBar { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); z-index: 6; background: rgba(90,20,140,.85); border: 3px solid #ffe14d; border-radius: 16px; padding: 4px 18px; color: #fff; font-size: 24px; font-weight: 900; pointer-events: none; text-align: center; }
+  #mtBar small { display: block; font-size: 13px; font-weight: 700; }
+  .tpanel { width: min(960px, 96vw); text-align: left; background: linear-gradient(160deg,#3d5afe,#7c4dff); }
+  .tpanel h2 { text-align: center; }
+  .tpanel .row { background: rgba(0,0,0,.2); border-radius: 12px; padding: 8px 12px; margin: 8px 0; }
+  .tpanel .row b.l { display: inline-block; min-width: 170px; }
+  .tpanel table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .tpanel th { text-align: left; border-bottom: 2px solid rgba(255,255,255,.5); padding: 3px 6px; }
+  .tpanel td { padding: 3px 6px; border-bottom: 1px solid rgba(255,255,255,.15); vertical-align: middle; }
+  .tpanel select { font: inherit; font-size: 13px; border-radius: 8px; padding: 2px 4px; }
+  .tpanel button { color: #3d5afe; }
+  .tpanel button.opt { color: #fff; }
+  .tpanel button.opt.sel { color: #3d5afe; }
+  .tpanel .big { font-size: 40px; font-weight: 900; letter-spacing: 6px; color: #ffe14d; }
+  .tpanel .err { color: #ffd0d0; font-weight: 800; }
+  .tpanel .weak { color: #ffd180; }
   #mFb { font-size: 24px; font-weight: 900; min-height: 34px; margin: 6px 0; }
   #mPrize { background: rgba(0,0,0,.22); border-radius: 14px; padding: 8px; margin: 6px 0; }
   #mPrize .ttl { font-size: 22px; font-weight: 900; }
@@ -219,7 +236,8 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
     Kast ting på en boss til den er slått ut, og løs 3 stykker på rad for å ta den (feil svar = bossen får liv igjen). Slå ut duedronninga for å låse opp eggene hennes. ⚠️ Besvimer Cappy, mister du alt du har kjøpt!<br>⭐ Ganging og deling gir mest poeng, høyere nivå gir mer, og jo flere på rad, jo mer! <b>15 på rad = 👑 KONGEMAKT</b><br>🔒 Fang Bigfoot og bankranere og sett dem i buret i parken! 😾 Ikke skad ragdoll-kattene – de er hellige!<br>🎮 Minispill med matte (også i fri lek): 🏀 <b>basket</b>, 🎯 <b>nerf</b>, 🔨 <b>muldvarp</b> og 🎈 <b>ballong</b> i husene med blinkende skilt, og 🏎️ <b>gokart</b> (gul prikk). 🤫 Et sted i byen skjuler det seg en <b>hemmelig inngang</b> – den som finner den og kommer seg over, får KONGEMAKT! ⚔️ <b>Super-bossen</b> i arenaen må tas av minst 2 sammen. ⚡ Bare én superkraft om gangen.</p>
     <div class="settings">
       <div><b>🧮 Matte:</b><button class="opt" data-math="1">På</button><button class="opt" data-math="0">Av (fri lek)</button></div>
-      <div><b>Nivå:</b><button class="opt" data-level="1">1</button><button class="opt" data-level="2">2</button><button class="opt" data-level="3">3</button> <span id="levelDesc" style="font-size:13px"></span></div>
+      <div id="lockNote" class="hidden" style="font-size:13px;color:#ffe680">🔒 Matte, nivå og regnearter styres av læreren i dette klasserommet</div>
+      <div><b>Nivå:</b><button class="opt" data-level="auto">🤖 Auto</button><button class="opt" data-level="1">1</button><button class="opt" data-level="2">2</button><button class="opt" data-level="3">3</button> <span id="levelDesc" style="font-size:13px"></span></div>
       <div><b>Regnearter:</b><button class="opt" data-op="mul">× Ganging</button><button class="opt" data-op="div">: Deling</button><button class="opt" data-op="add">+ Pluss</button><button class="opt" data-op="sub">− Minus</button><button class="opt" id="allOps">Alle</button></div>
       <div><b>🖥️ Grafikk:</b><button class="opt" data-gfx="auto">Auto</button><button class="opt" data-gfx="low">Rask (Chromebook)</button><button class="opt" data-gfx="high">Pen</button> <span id="gfxDesc" style="font-size:13px"></span></div>
       <div><b>😎 Kallenavn:</b> <input id="nick" maxlength="16" autocomplete="off" placeholder="skriv kallenavnet ditt"> <span style="font-size:13px">(brukes på highscorelista)</span></div>
@@ -244,7 +262,7 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
       <b>🧮 Løs</b><span>Dukker opp ved mattebobler, caps og bønneboder</span>
       <b>⚡ Kraft</b><span>Superkraft: hammer, lasso, chili, frost, tornado</span>
     </div>
-    <br><button id="play">SPILL!</button>
+    <br><button id="play">SPILL!</button><br><button id="teacherBtn" class="opt" style="font-size:14px;padding:5px 12px">👩‍🏫 Lærer</button>
     <div id="launchNote" class="hidden" style="font-size:14px;margin-top:6px">🖱️ Spillet åpnes i fullt vindu, så musa holder seg i spillet. Trykk <b>Esc</b> for å få musa tilbake.<br><a href="#" id="playHere" style="color:#ffe680">Spill her i stedet</a></div>
   </div>
 </div>
@@ -276,6 +294,8 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
 </div>
 
 <div id="slowfx"></div>
+<div id="mtBar" class="hidden"></div>
+<div id="teacher" class="overlay hidden"><div class="panel tpanel"><div id="tBody"></div></div></div>
 <div id="roomHud" class="hidden"></div>
 <div id="math" class="overlay hidden">
   <div class="panel mathp">
@@ -2551,15 +2571,52 @@ function wpick(list) { let s = 0; for (const [, w] of list) s += w; let r = Math
 const TABLES = { 1: [2, 3, 4, 5], 2: [2, 3, 4, 5, 6, 7], 3: [2, 3, 4, 5, 6, 7, 8, 9] };
 function factorTable(lv) { const l = TABLES[lv].map(n => [n, lv === 3 && n >= 6 ? 1.6 : 1]); l.push([1, 0.2], [10, 0.25]); return wpick(l); }
 function factorAny() { const l = []; for (let n = 2; n <= 9; n++) l.push([n, 1]); l.push([1, 0.2], [10, 0.25]); return wpick(l); }
+// ---- the classroom the pupil is in (teacher rooms send settings that override the pupil's own)
+const ROOM = { cfg: null, off: 0 };
+const TEAMS = [{ name: '🔴 Rødt lag', css: '#ff6b6b' }, { name: '🔵 Blått lag', css: '#64b5ff' }, { name: '🟢 Grønt lag', css: '#7dff9b' }, { name: '🟡 Gult lag', css: '#ffe14d' }];
+// ---- level: 🤖 auto (default) follows the pupil: up a level when it goes well, down when it is hard
+if (!G.auto) G.auto = { lv: typeof G.settings.level === 'number' ? G.settings.level : 1, hist: [] };
+if (!G.facts) G.facts = {};          // per table / operation: [right, wrong] – used to practise what is hard
+if (!G.roomSt) G.roomSt = {};        // statistics per teacher room (sent to the teacher)
+if (!G.settings.autoV) { G.settings.level = 'auto'; G.settings.autoV = 1; }
+const levelSetting = () => { const t = ROOM.cfg && ROOM.cfg.lv; return t || G.settings.level; };
+const curLevel = () => { const s = levelSetting(); return s === 'auto' ? G.auto.lv : (+s || 1); };
+const curOps = () => (ROOM.cfg && ROOM.cfg.ops) || G.settings.ops;
+// a table the pupil often gets wrong (null if none) – about a third of the questions practise those
+function weakTable(lv) {
+  const cand = [...TABLES[lv], ...(lv === 3 ? [] : TABLES[3].filter(n => !TABLES[lv].includes(n) && G.facts['m' + n] && G.facts['m' + n][1] > G.facts['m' + n][0]))];
+  const l = [];
+  for (const n of cand) for (const k of ['m' + n, 'd' + n]) { const f = G.facts[k]; if (f && f[1] > 0) { const w = (f[1] + 1) / (f[0] + f[1] + 2); if (w > 0.25) l.push([n, w * w]); } }
+  return l.length ? wpick(l) : null;
+}
+// every answered question (math bubbles, minigames, gokart, bridge, boss finisher) goes through here
+function recordMath(q, ok) {
+  const k = q && q.fk;
+  if (k) { const f = G.facts[k] || (G.facts[k] = [0, 0]); f[ok ? 0 : 1]++; }
+  if (ROOM.cfg && room) {
+    const s = G.roomSt[room] || (G.roomSt[room] = { r: 0, w: 0, f: {}, tr: 0, ts: 0 });
+    s[ok ? 'r' : 'w']++;
+    if (k) { const f = s.f[k] || (s.f[k] = [0, 0]); f[ok ? 0 : 1]++; }
+    if (ok && ROOM.cfg.team) { if (s.ts !== ROOM.cfg.team.start) { s.ts = ROOM.cfg.team.start; s.tr = 0; } s.tr++; }
+    ROOM.dirty = true;
+  }
+  const A = G.auto; A.hist.push(ok ? 1 : 0); if (A.hist.length > 10) A.hist.shift();
+  if (levelSetting() === 'auto' && A.hist.length >= 8) {
+    const acc = A.hist.reduce((a, b) => a + b, 0) / A.hist.length;
+    if (acc >= 0.85 && A.lv < 3) { A.lv++; A.hist = []; setTimeout(() => msg(`🤖 Du er god! Nivå ${A.lv} 📈`, '#7dff9b'), 900); }
+    else if (acc <= 0.5 && A.lv > 1) { A.lv--; A.hist = []; setTimeout(() => msg(`🤖 Vi øver litt mer på nivå ${A.lv} 💪`, '#ffe680'), 900); }
+  }
+}
 let lastQ = '';
 function genQ() {
-  const st = G.settings, ops = Object.keys(st.ops).filter(k => st.ops[k]);
-  const lv = st.level;
+  const st = curOps(), ops = Object.keys(st).filter(k => st[k]);
+  const lv = curLevel();
   let q;
   for (let tries = 0; tries < 10; tries++) {
     const op = pick(ops.length ? ops : ['mul']);
-    if (op === 'mul') { let a = factorTable(lv), b = factorAny(); if (Math.random() < 0.5) [a, b] = [b, a]; q = { op, text: `${a} × ${b}`, ans: a * b }; }
-    else if (op === 'div') { const a = factorTable(lv), b = factorAny(); q = { op, text: `${a * b} : ${a}`, ans: b }; }
+    const tab = () => (Math.random() < 0.35 && weakTable(lv)) || factorTable(lv);
+    if (op === 'mul') { const t = tab(); let a = t, b = factorAny(); if (Math.random() < 0.5) [a, b] = [b, a]; q = { op, text: `${a} × ${b}`, ans: a * b, fk: 'm' + t }; }
+    else if (op === 'div') { const a = tab(), b = factorAny(); q = { op, text: `${a * b} : ${a}`, ans: b, fk: 'd' + a }; }
     else if (op === 'add') {
       const [a, b] = lv === 1 ? [ri(1, 10), ri(1, 10)] : lv === 2 ? [ri(10, 60), ri(5, 39)] : [ri(100, 600), ri(50, 399)];
       q = { op, text: `${a} + ${b}`, ans: a + b };
@@ -2570,13 +2627,14 @@ function genQ() {
     }
     if (q.text !== lastQ) break;
   }
+  if (!q.fk) q.fk = q.op[0] + lv;
   lastQ = q.text; return q;
 }
 let MQ = null;
-const coinBase = () => ({ 1: 4, 2: 5, 3: 6 })[G.settings.level] || 4;
+const coinBase = () => ({ 1: 4, 2: 5, 3: 6 })[curLevel()] || 4;
 // points: × and : are worth more than + and −, higher level more, and a long streak multiplies (up to x2.5)
 const OP_PTS = { add: 300, sub: 400, mul: 750, div: 900 }, LVL_MUL = { 1: 1, 2: 1.6, 3: 2.4 };
-const mathPoints = (op, streak) => Math.round((OP_PTS[op] || 100) * (LVL_MUL[G.settings.level] || 1) * (1 + 0.15 * Math.min(Math.max(streak - 1, 0), 10)) / 10) * 10;
+const mathPoints = (op, streak) => Math.round((OP_PTS[op] || 100) * (LVL_MUL[curLevel()] || 1) * (1 + 0.15 * Math.min(Math.max(streak - 1, 0), 10)) / 10) * 10;
 function askMath(title, opts) {
   if (!G.settings.math) { opts.onCorrect && opts.onCorrect(); return; }
   MQ = { ...opts, q: genQ(), input: '', done: false, prizeOpen: false };
@@ -2602,13 +2660,13 @@ function mathInput(ch) {
 function submitMath() {
   if (!MQ.input) return;
   const ok = +MQ.input === MQ.q.ans;
-  MQ.done = true;
+  MQ.done = true; recordMath(MQ.q, ok);
   if (ok) {
     G.stats.right++; G.run.right++; mathStreak.n++;
     const hard = MQ.q.op === 'mul' || MQ.q.op === 'div';
     const coins = MQ.coins ? MQ.coins + Math.min(mathStreak.n - 1, 5) + (hard ? 2 : 0) : 0;
     const pts = mathPoints(MQ.q.op, mathStreak.n) * (hasPower('krone') ? 2 : 1);
-    G.coins += coins; addPoints(pts / (hasPower('krone') ? 2 : 1), null, '');
+    G.coins += coins; addPoints(pts / (hasPower('krone') ? 2 : 1), null, '', false, true);
     const king = mathStreak.n % KING_STREAK === 0;
     $('mFb').style.color = '#b9ffcb';
     $('mFb').textContent = `✅ Riktig!${coins ? ` +${coins} 🪙` : ''} +${pts} ⭐${mathStreak.n >= 2 ? `  🔥 ${mathStreak.n} på rad!` : ''}${MQ.reward ? ' ' + MQ.reward : ''}${king ? '  👑 KONGEMAKT!' : ''}`;
@@ -2640,7 +2698,7 @@ function prizeOptions() {
   const pet = (p => ({ label: `${p.icon} Lån ${p.name} som sidekick i 5 min`, give: () => rentPet(p.id, 300) }))(pick(petC));
   const extra = [
     { label: '🫘 Superfis i 2 min', give: () => { P.beanT = 120; msg('🫘 BØNNEKRAFT i 2 minutter! 💨💨', '#b5e655'); sfx('pick'); } },
-    (n => ({ label: `💰 ${n} ekstra mynter`, give: () => { G.coins += n; sfx('coin'); msg(`💰 +${n} mynter!`, '#ffd23f'); } }))(15 + 5 * G.settings.level),
+    (n => ({ label: `💰 ${n} ekstra mynter`, give: () => { G.coins += n; sfx('coin'); msg(`💰 +${n} mynter!`, '#ffd23f'); } }))(15 + 5 * curLevel()),
     { label: '❤️ Fullt liv', give: () => { P.hp = 100; sfx('pick'); msg('❤️ Fullt liv!', '#ff8080'); } },
   ];
   const skC = SKINS.filter(k => k.price > 0 && !G.owned.includes(k.id));
@@ -2760,7 +2818,9 @@ function updateRings(dt) {
 }
 
 // ---------------------------------------------------------------- points
-function addPoints(n, pos, label, big = false) {
+// math = points earned by doing math. In a classroom where the teacher has chosen "only math gives points", nothing else counts
+function addPoints(n, pos, label, big = false, math = false) {
+  if (ROOM.cfg && ROOM.cfg.mo && !math) return;
   if (hasPower('krone')) n *= 2;
   if (!G.settings.math) n = Math.round(n / 2);   // free play gives half – math pays off on the highscore
   G.points += n; G.total += n; G.run.pts += n;
@@ -3490,14 +3550,15 @@ function updateLockOn() {
 
 // ---------------------------------------------------------------- start screen / settings
 function statText() { const s = G.stats, n = s.right + s.wrong; return n ? `🧮 Riktige svar totalt: ${s.right} av ${n} (${Math.round(100 * s.right / n)} %)` : ''; }
-const LEVEL_DESC = { 1: '(2-, 3-, 4-, 5-gangen · små tall)', 2: '(2- til 7-gangen · tall opp til 100)', 3: '(hele gangetabellen · store tall)' };
+const LEVEL_DESC = { auto: '(🤖 følger deg: går det bra, blir det vanskeligere)', 1: '(2-, 3-, 4-, 5-gangen · små tall)', 2: '(2- til 7-gangen · tall opp til 100)', 3: '(hele gangetabellen · store tall)' };
 function renderSettings() {
-  const st = G.settings;
-  document.querySelectorAll('[data-math]').forEach(b => b.classList.toggle('sel', (+b.dataset.math === 1) === st.math));
-  document.querySelectorAll('[data-level]').forEach(b => { b.classList.toggle('sel', +b.dataset.level === st.level); b.disabled = !st.math; });
-  document.querySelectorAll('[data-op]').forEach(b => { b.classList.toggle('sel', !!st.ops[b.dataset.op]); b.disabled = !st.math; });
-  $('allOps').classList.toggle('sel', Object.values(st.ops).every(v => v)); $('allOps').disabled = !st.math;
-  $('levelDesc').textContent = st.math ? LEVEL_DESC[st.level] : '';
+  const st = G.settings, lock = !!ROOM.cfg, lv = levelSetting(), ops = curOps();   // in a teacher room the teacher decides
+  document.querySelectorAll('[data-math]').forEach(b => { b.classList.toggle('sel', (+b.dataset.math === 1) === st.math); b.disabled = lock; });
+  document.querySelectorAll('[data-level]').forEach(b => { b.classList.toggle('sel', String(b.dataset.level) === String(lv)); b.disabled = !st.math || lock; });
+  document.querySelectorAll('[data-op]').forEach(b => { b.classList.toggle('sel', !!ops[b.dataset.op]); b.disabled = !st.math || lock; });
+  $('allOps').classList.toggle('sel', Object.values(ops).every(v => v)); $('allOps').disabled = !st.math || lock;
+  $('levelDesc').textContent = st.math ? (LEVEL_DESC[lv] || '') + (lv === 'auto' ? ` – nå nivå ${G.auto.lv}` : '') : '';
+  $('lockNote').classList.toggle('hidden', !lock);
   $('statline').textContent = statText();
   document.querySelectorAll('[data-gfx]').forEach(b => b.classList.toggle('sel', b.dataset.gfx === (st.gfx || 'auto')));
   $('gfxDesc').textContent = (st.gfx || 'auto') === 'auto' ? `(nå: ${LOW ? 'rask' : 'pen'})` : '';
@@ -3507,14 +3568,15 @@ document.querySelectorAll('[data-gfx]').forEach(b => b.addEventListener('click',
   const wantLow = b.dataset.gfx === 'low' || (b.dataset.gfx === 'auto' && WEAK);
   if (wantLow !== LOW) location.reload();
 }));
-document.querySelectorAll('[data-math]').forEach(b => b.addEventListener('click', () => { G.settings.math = b.dataset.math === '1'; save(); renderSettings(); }));
-document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { G.settings.level = +b.dataset.level; save(); renderSettings(); }));
+document.querySelectorAll('[data-math]').forEach(b => b.addEventListener('click', () => { if (ROOM.cfg) return; G.settings.math = b.dataset.math === '1'; save(); renderSettings(); }));
+document.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { if (ROOM.cfg) return; G.settings.level = b.dataset.level === 'auto' ? 'auto' : +b.dataset.level; save(); renderSettings(); }));
 document.querySelectorAll('[data-op]').forEach(b => b.addEventListener('click', () => {
+  if (ROOM.cfg) return;
   const o = G.settings.ops; o[b.dataset.op] = !o[b.dataset.op];
   if (!Object.values(o).some(v => v)) o.mul = true;
   save(); renderSettings();
 }));
-$('allOps').addEventListener('click', () => { const o = G.settings.ops; const all = Object.values(o).every(v => v); for (const k in o) o[k] = !all; if (all) o.mul = true; save(); renderSettings(); });
+$('allOps').addEventListener('click', () => { if (ROOM.cfg) return; const o = G.settings.ops; const all = Object.values(o).every(v => v); for (const k in o) o[k] = !all; if (all) o.mul = true; save(); renderSettings(); });
 renderSettings();
 
 // ---------------------------------------------------------------- highscore (local + whole class via Google Apps Script)
@@ -3530,7 +3592,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261207101225';
+const BUILD = '20261207105831';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -3551,6 +3613,9 @@ function server(fn, args, ok, fail) {
 }
 let globalHS = null, lastRun = null, lastEntry = null, overKind = 'dead';
 let room = (() => { try { return localStorage.getItem('cappyRoom') || ''; } catch (e) { return ''; } })();
+// the teacher's settings from last time (so they apply right away, before the server has answered)
+try { const c = JSON.parse(localStorage.getItem('cappyRoomCfg') || 'null'); if (room && c && c.room === room) ROOM.cfg = c.cfg; } catch (e) { }
+renderSettings();
 // "today" always follows Norwegian time (Europe/Oslo), whatever the device clock's time zone is
 const OSLO_FMT = (() => { try { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Oslo', year: 'numeric', month: '2-digit', day: '2-digit' }); } catch (e) { return null; } })();
 const todayStr = () => {
@@ -3584,6 +3649,7 @@ function hsCol(title, all, todayTitle, today) {
 }
 function renderHS(el) {
   el.innerHTML = '';
+  if (ROOM.cfg && !ROOM.cfg.hs) { const d = document.createElement('div'); d.style.padding = '6px'; d.textContent = '🏆 Highscore er skrudd av av læreren i dette klasserommet'; el.appendChild(d); return; }
   const g = globalHS, loc = localHS(), td = todayStr();
   if (!HAS_SERVER) { el.appendChild(hsCol('🏆 Dine beste', loc, '📅 Dagens beste', loc.filter(e => e.date === td))); return; }
   el.appendChild(hsCol('🌍 Best i hele verden', g && g.all, '📅 Dagens beste i verden', g && g.today));
@@ -3641,8 +3707,8 @@ function endRun(kind) {
   save();
   if (document.pointerLockElement) document.exitPointerLock();
   paused = false; $('pause').classList.add('hidden');
-  $('overTitle').textContent = kind === 'dead' ? '😵 Cappy besvimte!' : '🏁 Runden er ferdig!';
-  $('overText').textContent = kind === 'dead' ? 'Alt du hadde kjøpt er borte – men poengene kommer på highscorelista!' : 'Bra spilt! Du beholder tingene dine. Neste runde starter på 0 poeng.';
+  $('overTitle').textContent = kind === 'dead' ? '😵 Cappy besvimte!' : kind === 'mt' ? '⏱️ Mattetimen er over!' : '🏁 Runden er ferdig!';
+  $('overText').textContent = kind === 'dead' ? 'Alt du hadde kjøpt er borte – men poengene kommer på highscorelista!' : kind === 'mt' ? mtResultText(lastRun) : 'Bra spilt! Du beholder tingene dine. Neste runde starter på 0 poeng.';
   $('overStats').textContent = `⭐ ${lastRun.pts} poeng · 🧮 ${lastRun.right} riktige · 👹 ${lastRun.bosses} bosser`;
   const n = nick();
   $('hsSave').disabled = false; $('hsSave').textContent = 'Lagre highscore 🏆'; $('hsName').value = '';
@@ -3684,18 +3750,24 @@ const myId = (() => { try { let i = localStorage.getItem('cappyId'); if (!i) { i
 const cleanRoom = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
 function setRoom(c) {
   room = cleanRoom(c); try { localStorage.setItem('cappyRoom', room); } catch (e) { }
+  ROOM.cfg = null; try { localStorage.removeItem('cappyRoomCfg'); } catch (e) { } renderSettings();
   globalHS = null; for (const g of ghosts.values()) removeMate(g); ghosts.clear(); lastPeers = [];
   renderRoomBox(); renderHS($('hsStart')); loadGlobalHS(() => renderHS($('hsStart'))); syncRoom();
 }
 function renderRoomBox() {
   const b = $('roomBox');
   if (!HAS_SERVER) { b.innerHTML = '🏫 <b>Klasserom</b><br><span style="font-size:12px">Virker når spillet åpnes fra<br>Google Apps Script-lenken</span>'; return; }
-  if (room) { b.innerHTML = `🏫 Klasserom<div class="code">${room}</div><span id="roomOn" style="font-size:12px">Kobler til...</span><br><button id="roomLeave">Forlat</button>`; $('roomLeave').onclick = () => setRoom(''); return; }
+  if (room) { b.innerHTML = `🏫 ${ROOM.cfg ? '👩‍🏫 ' + (ROOM.cfg.navn || 'Klasserom').replace(/[<>&]/g, '') : 'Klasserom'}<div class="code">${room}</div><span id="roomOn" style="font-size:12px">Kobler til...</span><br><button id="roomLeave">Forlat</button>`; $('roomLeave').onclick = () => setRoom(''); return; }
   b.innerHTML = '🏫 <b>Klasserom</b> – spill sammen!<br>Kode: <input id="roomCode" maxlength="6" autocomplete="off"><button id="roomJoin">Bli med</button><br><button id="roomNew">Lag nytt klasserom</button><div id="roomMsg" style="font-size:12px"></div>';
   $('roomJoin').onclick = () => {
     const c = cleanRoom($('roomCode').value); if (c.length < 4) { $('roomMsg').textContent = 'Skriv koden (4 tegn)'; return; }
     $('roomMsg').textContent = 'Sjekker...';
-    server('sjekkKlasserom', [c], ok => { if (ok) setRoom(c); else $('roomMsg').textContent = '❌ Fant ikke klasserom ' + c; }, () => { $('roomMsg').textContent = '❌ Fikk ikke kontakt'; });
+    server('sjekkKlasserom', [c], ok => {
+      if (!ok) { $('roomMsg').textContent = '❌ Fant ikke klasserom ' + c; return; }
+      // a teacher's class: the teacher must be able to see who you are
+      if (ok.laerer && !nick()) { $('roomMsg').textContent = '✏️ Skriv kallenavnet ditt først (nede på startskjermen), så læreren ser hvem du er'; $('nick').focus(); return; }
+      setRoom(c);
+    }, () => { $('roomMsg').textContent = '❌ Fikk ikke kontakt'; });
   };
   $('roomNew').onclick = () => { $('roomMsg').textContent = 'Lager klasserom...'; server('lagKlasserom', [], c => setRoom(c), () => { $('roomMsg').textContent = '❌ Fikk ikke kontakt'; }); };
 }
@@ -3709,9 +3781,11 @@ function syncRoom() {
     // what the others should see: the thing in the tongue, the side-kick, the hat (superpower hat first) and the cape
     held: P.held ? P.held.type : '', pet: P.petRent ? P.petRent.id : (G.pet || ''),
     hat: P.powers.konge > 0 ? 'konge' : (P.pOrder[P.pOrder.length - 1] || G.hat || ''), cape: P.kingCape ? '_konge' : (G.cape || '') };
+  // in a teacher's class: how it goes with the math (the teacher's overview)
+  if (ROOM.cfg) { const s = G.roomSt[room] || { r: 0, w: 0, f: {}, tr: 0, ts: 0 }; me.st = { r: s.r, w: s.w, f: s.f, lv: curLevel(), tr: s.tr, ts: s.ts }; }
   server('sync', [room, me], res => {
     syncBusy = false;
-    if (Array.isArray(res)) onPeers(res); else { onPeers((res && res.peers) || []); if (res && res.sb) onSuper(res.sb); }
+    if (Array.isArray(res)) onPeers(res); else { onRoomCfg(res && res.cfg); onPeers((res && res.peers) || []); if (res && res.sb) onSuper(res.sb); }
   }, () => { syncBusy = false; SB.pending += sbd; });
 }
 setInterval(syncRoom, 3000);
@@ -3728,7 +3802,7 @@ function makeMate(p) {
     const l = mergedMesh([part(CYL, d, 0, -0.4, 0, 0.16, 0.8, 0.16)]); l.position.set(x, 0.8, z); g.add(l); g.legs.push(l);
   }
   g.body = body;
-  const lab = textSprite(p.name, 'rgba(0,0,0,0.6)', '#7dff9b'); lab.scale.set(4, 1, 1); lab.position.y = 3.6; g.add(lab);
+  const lab = textSprite(p.name, 'rgba(0,0,0,0.6)', p.tm !== undefined && TEAMS[p.tm] ? TEAMS[p.tm].css : '#7dff9b'); lab.scale.set(4, 1, 1); lab.position.y = 3.6; g.add(lab);
   return g;
 }
 // ---- what a classmate is wearing / holding: hat, cape, the thing in the tongue, and the side-kick
@@ -3776,10 +3850,10 @@ function onPeers(list) {
   for (const p of lastPeers) {
     seen.add(p.id);
     let g = ghosts.get(p.id);
-    if (!g || g.name !== p.name || g.skin !== p.skin) {
+    if (!g || g.name !== p.name || g.skin !== p.skin || g.tm !== p.tm) {
       const pos = g ? g.mesh.position.clone() : new V3(p.x, p.y, p.z);
       if (g) removeMate(g);
-      g = { mesh: makeMate(p), target: new V3(), name: p.name, skin: p.skin }; g.mesh.position.copy(pos); scene.add(g.mesh); ghosts.set(p.id, g);
+      g = { mesh: makeMate(p), target: new V3(), name: p.name, skin: p.skin, tm: p.tm }; g.mesh.position.copy(pos); scene.add(g.mesh); ghosts.set(p.id, g);
     }
     mateGear(g, p);
     // glide at an even speed from where the classmate is now to the new position, over about the time until the next update
@@ -3800,6 +3874,12 @@ function renderRoomHud() {
   const line = (text, o = {}) => { const d = document.createElement('div'); d.textContent = text; if (o.b) d.style.fontWeight = '800'; if (o.c) d.style.color = o.c; if (o.top) d.style.marginTop = '4px'; h.appendChild(d); };
   const medal = i => ['🥇', '🥈', '🥉'][i] || (i + 1) + '.';
   const myPts = Math.round(G.run.pts), meName = (nick() || 'Cappy') + ' (deg)';
+  const cfg = ROOM.cfg, hsOn = !cfg || cfg.hs;
+  if (cfg && cfg.team) {   // team competition: right answers per team
+    line('⚔️ Lagkonkurranse', { b: true });
+    cfg.team.sc.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v).forEach(t => line(`${TEAMS[t.i].name}: ${t.v} riktige${t.i === cfg.team.my ? ' ← ditt lag' : ''}`, { c: TEAMS[t.i].css }));
+  }
+  if (!hsOn) { if (!(cfg && cfg.team)) h.classList.add('hidden'); return; }   // the teacher has turned the highscore off
   if (room && HAS_SERVER) {
     const all = [{ name: meName, pts: myPts, me: true }, ...lastPeers.filter(p => p.on)].sort((a, b) => b.pts - a.pts);
     line(`🏫 ${room} · ${all.length} spiller nå`, { b: true });
@@ -3817,6 +3897,184 @@ function renderRoomHud() {
 }
 // fetch the top lists again now and then while playing, so the live board follows what the others are doing
 setInterval(() => { if (running && !gameOverOn && !document.hidden && HAS_SERVER) loadGlobalHS(); }, 30000);
+
+// ---- the teacher's settings for this class arrive with every sync
+const cfgKey = c => c ? JSON.stringify({ ...c, now: 0, team: c.team ? { ...c.team, sc: 0 } : null }) : '';
+function onRoomCfg(cfg) {
+  const before = cfgKey(ROOM.cfg);
+  ROOM.cfg = cfg || null;
+  if (cfg) {
+    ROOM.off = cfg.now - Date.now();
+    if (!G.settings.math) { G.settings.math = true; save(); msg('🧮 Læreren har skrudd på matte', '#ffe680'); }
+  }
+  try { localStorage.setItem('cappyRoomCfg', JSON.stringify({ room, cfg: ROOM.cfg })); } catch (e) { }
+  if (cfgKey(ROOM.cfg) !== before) { renderSettings(); renderRoomBox(); renderHS($('hsStart')); renderRoomHud(); }
+}
+
+// ---- ⏱️ MATTETIME: the teacher starts a timed session – everyone starts at 0, and when the time is up the round ends
+function mtTick() {
+  const bar = $('mtBar'), mt = ROOM.cfg && ROOM.cfg.mt;
+  const show = html => { bar.innerHTML = html; bar.classList.remove('hidden'); };
+  if (!mt || !running || gameOverOn) { bar.classList.add('hidden'); return; }
+  const now = Date.now() + ROOM.off;
+  if (now < mt.start) { show(`⏱️ Mattetime om ${Math.ceil((mt.start - now) / 1000)} s<small>Gjør deg klar!</small>`); return; }
+  if (now < mt.slutt) {
+    if (G.mtSeen !== mt.start) {   // it starts: yesterday's... no – the run so far is saved, and everybody starts at 0
+      G.mtSeen = mt.start;
+      if (G.run.pts > 0) recordRun({ ...G.run }, nick() || 'Cappy');
+      G.run = { pts: 0, right: 0, bosses: 0, date: todayStr() }; mathStreak.n = 0; save();
+      msg('⏱️ MATTETIME! Alle starter på 0 – løs så mange stykker du kan!', '#ffe14d'); sfx('win');
+    }
+    const left = Math.ceil((mt.slutt - now) / 1000);
+    show(`⏱️ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}<small>Mattetime – løs så mange du kan!</small>`);
+    return;
+  }
+  bar.classList.add('hidden');
+  if (G.mtSeen === mt.start && G.mtDone !== mt.start) {   // time is up
+    G.mtDone = mt.start; save();
+    if (mathOpen) { MQ = null; mathOpen = false; $('math').classList.add('hidden'); }
+    if (MG) endMini();
+    endRun('mt');
+  }
+}
+setInterval(mtTick, 500);
+function mtResultText(run) {
+  const cfg = ROOM.cfg || {}, parts = [`Du løste ${run.right} stykker og fikk ⭐ ${Math.round(run.pts)} poeng.`];
+  if (cfg.team) {
+    const sc = cfg.team.sc, best = Math.max(...sc), win = sc.map((v, i) => v === best ? TEAMS[i].name : null).filter(x => x);
+    parts.push(win.length > 1 ? `⚔️ Uavgjort mellom ${win.join(' og ')}!` : `⚔️ ${win[0]} vant med ${best} riktige!`);
+  }
+  if (cfg.hs) {
+    const all = [{ name: (nick() || 'Cappy') + ' (deg)', pts: Math.round(run.pts) }, ...lastPeers].sort((a, b) => b.pts - a.pts).slice(0, 5);
+    parts.push('🏆 ' + all.map((p, i) => `${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${p.name} ${p.pts}`).join('  '));
+  }
+  return parts.join('  ·  ');
+}
+
+// ---------------------------------------------------------------- 👩‍🏫 TEACHER PANEL
+// Only for teachers with a teacher code (made by the admin). Pupils who make their own "friend room" get none of this:
+// the server checks the teacher code on every request, so nothing here can be unlocked from the pupil's side.
+const T = { code: (() => { try { return localStorage.getItem('cappyTeacher') || ''; } catch (e) { return ''; } })(), me: null, view: '', cls: null, data: null, timer: 0, pw: '', note: '' };
+const api = (fn, args) => new Promise((res, rej) => server(fn, args, res, e => rej(new Error((e && (e.err || e.message)) || 'Fikk ikke kontakt med serveren'))));
+function el(tag, props, ...kids) {
+  const e = document.createElement(tag);
+  if (props) for (const k in props) { if (k === 'style') e.style.cssText = props[k]; else if (k.startsWith('on')) e.addEventListener(k.slice(2), props[k]); else if (k === 'cls') e.className = props[k]; else e[k] = props[k]; }
+  for (const c of kids.flat()) if (c != null && c !== false) e.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+  return e;
+}
+const optBtn = (label, sel, on) => el('button', { cls: 'opt' + (sel ? ' sel' : ''), onclick: on }, label);
+function openTeacher() { $('teacher').classList.remove('hidden'); if (document.pointerLockElement) document.exitPointerLock(); T.view = T.code ? 'classes' : 'login'; tRender(); }
+function closeTeacher() { $('teacher').classList.add('hidden'); clearInterval(T.timer); T.timer = 0; }
+$('teacherBtn').addEventListener('click', e => { e.stopPropagation(); openTeacher(); });
+function tErr(e) { T.note = '❌ ' + (e && e.message || e); tRender(); }
+function factName(k) {
+  const n = k.slice(1), o = k[0];
+  return o === 'm' ? `${n}-gangen` : o === 'd' ? `deling med ${n}` : o === 'a' ? `pluss (nivå ${n})` : o === 's' ? `minus (nivå ${n})` : k;
+}
+function weakFacts(f) {
+  return Object.keys(f || {}).map(k => ({ k, r: f[k][0], w: f[k][1] })).filter(x => x.r + x.w >= 3 && x.w / (x.r + x.w) > 0.3)
+    .sort((a, b) => b.w / (b.r + b.w) - a.w / (a.r + a.w)).slice(0, 3).map(x => `${factName(x.k)} (${Math.round(100 * x.r / (x.r + x.w))} %)`);
+}
+async function tRender() {
+  const box = $('tBody'); clearInterval(T.timer); T.timer = 0;
+  const head = el('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, el('h2', { style: 'margin:0' }, '👩‍🏫 Lærerpanel'), el('button', { onclick: closeTeacher }, '✕ Lukk'));
+  const note = T.note ? el('div', { cls: T.note.startsWith('❌') ? 'err' : '', style: 'margin:6px 0;font-weight:800' }, T.note) : null;
+  const show = (...kids) => { box.innerHTML = ''; box.append(head); if (note) box.append(note); box.append(...kids.flat().filter(x => x)); };
+  if (!HAS_SERVER) { show(el('p', null, 'Lærermodus trenger kontakt med serveren. Åpne spillet fra GitHub- eller Google-lenken.')); return; }
+  if (T.view === 'login') {
+    const inp = el('input', { placeholder: 'lærerkode', maxLength: 12, style: 'text-transform:uppercase;letter-spacing:2px;width:200px' });
+    const go = () => { T.note = 'Logger inn...'; api('laererLogin', [inp.value]).then(me => { T.code = inp.value.trim().toUpperCase(); try { localStorage.setItem('cappyTeacher', T.code); } catch (e) { } T.me = me; T.note = ''; T.view = 'classes'; tRender(); }, tErr); };
+    inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); });
+    show(el('div', { cls: 'row' }, el('p', null, 'Skriv lærerkoden din. Den får du av den som driver Cappy Swing (admin).'), inp, el('button', { onclick: go }, 'Logg inn')),
+      el('p', { style: 'font-size:13px;opacity:.85' }, 'Elevene kan lage egne «venne-rom» for å spille sammen, men bare lærere med kode får oversikt og kan styre klassen.'),
+      el('button', { cls: 'opt', onclick: () => { T.note = ''; T.view = 'admin'; tRender(); } }, '🔧 Admin'));
+    setTimeout(() => inp.focus(), 50); return;
+  }
+  if (T.view === 'classes') {
+    if (!T.me) { try { T.me = await api('laererLogin', [T.code]); } catch (e) { T.code = ''; try { localStorage.removeItem('cappyTeacher'); } catch (e2) { } T.view = 'login'; return tErr(e); } }
+    const name = el('input', { placeholder: 'f.eks. 5B', maxLength: 30, style: 'width:160px' });
+    name.addEventListener('keydown', e => e.stopPropagation());
+    const make = () => api('laererLagKlasse', [T.code, name.value]).then(k => { T.me = null; T.note = `✅ Klasse laget! Koden er ${k}`; tRender(); }, tErr);
+    show(el('p', null, `Hei ${T.me.navn}${T.me.skole ? ' (' + T.me.skole + ')' : ''}! `, el('button', { cls: 'opt', onclick: () => { T.code = ''; T.me = null; try { localStorage.removeItem('cappyTeacher'); } catch (e) { } T.view = 'login'; T.note = ''; tRender(); } }, 'Logg ut')),
+      el('div', { cls: 'row' }, el('b', { cls: 'l' }, '📚 Dine klasser'), el('div', null, T.me.klasser.length ? T.me.klasser.map(c => el('button', { onclick: () => { T.cls = c.kode; T.note = ''; T.view = 'class'; tRender(); } }, `${c.navn} · ${c.kode}`)) : 'Ingen ennå.')),
+      el('div', { cls: 'row' }, el('b', { cls: 'l' }, '➕ Ny klasse'), name, el('button', { onclick: make }, 'Lag klasse')));
+    return;
+  }
+  if (T.view === 'class') {
+    const load = () => api('laererKlasse', [T.code, T.cls]).then(d => { T.data = d; if (!$('teacher').classList.contains('hidden') && T.view === 'class' && !(document.activeElement && document.activeElement.closest && document.activeElement.closest('#teacher select'))) drawClass(); }, tErr);
+    const set = p => api('laererSett', [T.code, T.cls, p]).then(() => load(), tErr);
+    const drawClass = () => {
+      const d = T.data, c = d.cfg, now = d.now, mt = c.mt;
+      const ops = c.ops || null, opB = (k, l) => optBtn(l, ops && ops[k], () => { const o = { ...(ops || { mul: false, div: false, add: false, sub: false }) }; o[k] = !o[k]; set({ ops: o }); });
+      const teamSc = []; for (let i = 0; i < c.team.n; i++) teamSc.push(0);
+      d.elever.forEach(e => { if (e.tm !== undefined && e.tm < teamSc.length) teamSc[e.tm] += e.tr; });
+      const mtRunning = mt && now < mt.slutt, left = mtRunning ? Math.max(0, Math.ceil((mt.slutt - Math.max(now, mt.start)) / 1000)) : 0;
+      const rows = d.elever.slice().sort((a, b) => a.n.localeCompare(b.n, 'nb')).map(e => {
+        const sel = el('select', { onchange: ev => set({ plv: { [e.id]: ev.target.value === '' ? '' : ev.target.value === 'auto' ? 'auto' : +ev.target.value } }) },
+          ...[['', 'Felles'], ['auto', 'Auto'], ['1', '1'], ['2', '2'], ['3', '3']].map(([v, l]) => el('option', { value: v, selected: String(e.plv) === v }, l)));
+        const n = e.r + e.w, wk = weakFacts(e.f);
+        return el('tr', null, el('td', null, e.n), el('td', { title: e.on ? 'spiller nå' : 'ikke pålogget' }, e.on ? '🟢' : '⚪'), el('td', null, e.r), el('td', null, e.w),
+          el('td', null, n ? Math.round(100 * e.r / n) + ' %' : '–'), el('td', null, e.lv || '–'), el('td', null, sel),
+          el('td', { style: e.tm !== undefined && c.team.on ? 'color:' + TEAMS[e.tm].css : '' }, c.team.on && e.tm !== undefined ? TEAMS[e.tm].name : ''),
+          el('td', { cls: 'weak' }, wk.join(', ')));
+      });
+      show(el('div', null, el('button', { onclick: () => { T.view = 'classes'; T.note = ''; tRender(); } }, '← Klassene'),
+        el('button', { cls: 'opt', onclick: () => { if (confirm(`Slette klassen ${d.navn}? Statistikken forsvinner.`)) api('laererSlettKlasse', [T.code, T.cls]).then(() => { T.me = null; T.view = 'classes'; tRender(); }, tErr); } }, '🗑 Slett klassen')),
+        el('div', { cls: 'row', style: 'text-align:center' }, el('div', null, `${d.navn} – elevene skriver denne koden under «Klasserom» på startskjermen:`), el('div', { cls: 'big' }, d.kode)),
+        el('div', { cls: 'row' },
+          el('div', null, el('b', { cls: 'l' }, '🏆 Highscore synlig'), optBtn('På', c.hs, () => set({ hs: 1 })), optBtn('Av', !c.hs, () => set({ hs: 0 }))),
+          el('div', null, el('b', { cls: 'l' }, '🧮 Bare matte gir poeng'), optBtn('På', c.mo, () => set({ mo: 1 })), optBtn('Av', !c.mo, () => set({ mo: 0 }))),
+          el('div', null, el('b', { cls: 'l' }, '📈 Nivå for alle'), ...['auto', 1, 2, 3].map(v => optBtn(v === 'auto' ? '🤖 Auto' : 'Nivå ' + v, c.lv === v, () => set({ lv: v })))),
+          el('div', null, el('b', { cls: 'l' }, '➗ Regnearter'), optBtn('Elevene velger', !ops, () => set({ ops: null })), opB('mul', '×'), opB('div', ':'), opB('add', '+'), opB('sub', '−'))),
+        el('div', { cls: 'row' },
+          el('div', null, el('b', { cls: 'l' }, '⚔️ Lagkonkurranse'), optBtn('Av', !c.team.on, () => set({ team: { on: 0 } })), ...[2, 3, 4].map(n => optBtn(n + ' lag', c.team.on && c.team.n === n, () => set({ team: { on: 1, n, nyFordeling: c.team.on && c.team.n !== n } })))),
+          c.team.on ? el('div', null, ...teamSc.map((v, i) => el('span', { style: `color:${TEAMS[i].css};font-weight:900;margin-right:16px;font-size:20px` }, `${TEAMS[i].name}: ${v}`)),
+            el('button', { onclick: () => set({ team: { nyFordeling: 1 } }) }, '🔀 Fordel på nytt'), el('button', { onclick: () => set({ team: { nullstill: 1 } }) }, '0️⃣ Nullstill poeng')) : null),
+        el('div', { cls: 'row' },
+          el('b', { cls: 'l' }, '⏱️ Mattetime'),
+          mtRunning ? el('span', null, el('b', { style: 'font-size:22px;margin-right:10px' }, now < mt.start ? 'starter straks…' : `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')} igjen`), el('button', { onclick: () => set({ mt: 0 }) }, '⏹ Stopp'))
+            : el('span', null, 'Start (minutter): ', ...[5, 10, 15, 20, 30, 45].map(m => el('button', { onclick: () => set({ mt: m }) }, m))),
+          el('div', { style: 'font-size:13px;opacity:.85' }, 'Alle starter på 0 poeng når mattetimen begynner. Når tida er ute, avsluttes runden og resultatet vises.'),
+          mt && !mtRunning ? el('div', { style: 'margin-top:4px' }, '🏁 Siste mattetime: ', d.elever.filter(e => e.on).sort((a, b) => b.pts - a.pts).slice(0, 5).map((e, i) => `${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} ${e.n} ⭐ ${e.pts}`).join('   ') || 'ingen pålogget nå') : null),
+        el('div', { cls: 'row' }, el('b', null, `👥 Elever (${d.elever.length}) – oppdateres hvert 5. sekund`),
+          d.elever.length ? el('table', null, el('tr', null, ...['Navn', '', 'Riktige', 'Feil', 'Treff', 'Nivå nå', 'Nivå', 'Lag', 'Øv mer på'].map(t => el('th', null, t))), ...rows)
+            : el('p', null, 'Ingen elever ennå. Når elevene har skrevet inn koden og løst noen stykker, dukker de opp her.')));
+    };
+    show(el('p', null, 'Laster klassen...'));
+    await load();
+    T.timer = setInterval(() => { if (T.view === 'class' && !$('teacher').classList.contains('hidden')) load(); }, 5000);
+    return;
+  }
+  if (T.view === 'admin') {
+    const back = el('button', { onclick: () => { T.view = T.code ? 'classes' : 'login'; T.note = ''; tRender(); } }, '← Tilbake');
+    if (!T.pw) {
+      let st; try { st = await api('adminStatus', []); } catch (e) { return show(back, el('p', { cls: 'err' }, e.message)); }
+      const p1 = el('input', { type: 'password', placeholder: 'admin-passord', style: 'width:220px' }), p2 = el('input', { type: 'password', placeholder: 'en gang til', style: 'width:220px' });
+      [p1, p2].forEach(i => i.addEventListener('keydown', e => e.stopPropagation()));
+      if (!st.satt) {
+        show(back, el('div', { cls: 'row' }, el('p', null, '🔧 Første gang: velg et admin-passord (minst 8 tegn). Bare du skal kunne det – med det lager du lærerkoder.'), p1, p2,
+          el('button', { onclick: () => { if (p1.value !== p2.value) return tErr('Passordene er ikke like'); api('adminSettPassord', [p1.value]).then(() => { T.pw = p1.value; T.note = '✅ Admin-passordet er satt'; tRender(); }, tErr); } }, 'Sett passord')));
+      } else {
+        const go = () => api('adminLaerere', [p1.value]).then(() => { T.pw = p1.value; T.note = ''; tRender(); }, tErr);
+        p1.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+        show(back, el('div', { cls: 'row' }, el('p', null, '🔧 Admin'), p1, el('button', { onclick: go }, 'Logg inn')));
+      }
+      return;
+    }
+    let list = [], scores = [];
+    try { [list, scores] = await Promise.all([api('adminLaerere', [T.pw]), api('adminScores', [T.pw])]); } catch (e) { T.pw = ''; return tErr(e); }
+    const nm = el('input', { placeholder: 'lærerens navn', style: 'width:180px' }), sk = el('input', { placeholder: 'skole', style: 'width:180px' });
+    [nm, sk].forEach(i => i.addEventListener('keydown', e => e.stopPropagation()));
+    show(back,
+      el('div', { cls: 'row' }, el('b', { cls: 'l' }, '➕ Ny lærerkode'), nm, sk, el('button', { onclick: () => api('adminNyLaerer', [T.pw, nm.value, sk.value]).then(k => { T.note = `✅ Lærerkode for ${nm.value || 'læreren'}: ${k}  – gi den til læreren (hold den hemmelig for elevene)`; tRender(); }, tErr) }, 'Lag kode')),
+      el('div', { cls: 'row' }, el('b', null, `👩‍🏫 Lærere (${list.length})`), el('table', null, el('tr', null, ...['Navn', 'Skole', 'Kode', 'Klasser', ''].map(t => el('th', null, t))),
+        ...list.map(l => el('tr', null, el('td', null, l.navn), el('td', null, l.skole), el('td', { style: 'font-family:monospace' }, l.kode), el('td', null, l.klasser),
+          el('td', null, el('button', { onclick: () => { if (confirm(`Slette lærerkoden til ${l.navn}?`)) api('adminSlettLaerer', [T.pw, l.kode]).then(() => tRender(), tErr); } }, '🗑')))))),
+      el('div', { cls: 'row' }, el('b', null, '🌍 Best i hele verden – fjern juks'), el('table', null, el('tr', null, ...['Navn', 'Poeng', 'Løst', 'Dato', ''].map(t => el('th', null, t))),
+        ...scores.slice(0, 50).map(e => el('tr', null, el('td', null, e.name), el('td', null, e.pts), el('td', null, e.right || 0), el('td', null, e.date || ''),
+          el('td', null, el('button', { onclick: () => { if (confirm(`Fjerne ${e.name} (${e.pts} poeng)${e.id ? '' : ' – alle linjer med dette navnet'} fra highscorelistene?`)) api('adminSlettScore', [T.pw, e.id || 'navn:' + e.name]).then(() => tRender(), tErr); } }, '🗑')))))));
+  }
+}
 function updateGhosts(dt) {
   for (const g of ghosts.values()) {
     const vis = g.mesh.visible;
@@ -4415,11 +4673,12 @@ function mgFire(dir) {
 function mgAnswer(i, pos) {
   const g = MG.g; MG.state = 'wait'; MG.t = 1.8;
   const it = g.items[i];
+  recordMath(MG.q, MG.choices[i] === MG.q.ans);
   if (MG.choices[i] === MG.q.ans) {
     G.stats.right++; G.run.right++; mathStreak.n++;
     const hard = MG.q.op === 'mul' || MG.q.op === 'div';
     const pts = mathPoints(MG.q.op, mathStreak.n) * 2, coins = coinBase() + Math.min(mathStreak.n - 1, 5) + (hard ? 2 : 0);
-    G.coins += coins; addPoints(pts, pos.clone().setY(pos.y + 2), `RIKTIG! +${coins}🪙`, true);
+    G.coins += coins; addPoints(pts, pos.clone().setY(pos.y + 2), `RIKTIG! +${coins}🪙`, true, true);
     it.lab.set(`✅ ${MG.q.ans}`, '#2e7d32'); burst(pos, 0x7dff9b, 35, 12); shockwave(pos.clone(), 0x7dff9b); sfx('cash');
     msg(`✅ ${MG.q.text} = ${MG.q.ans}!${mathStreak.n >= 2 ? `  🔥 ${mathStreak.n} på rad!` : ''}`, '#7dff9b');
     if (mathStreak.n % KING_STREAK === 0) startKing();
@@ -4560,11 +4819,12 @@ function stopKart(text) {
 }
 function kartPass(lane) {
   const g = kartGate(KART.n), l = g.labs[lane], at = new V3(KART.C.x + Math.cos(g.a) * KART.LANES[lane], 4, KART.C.z + Math.sin(g.a) * KART.LANES[lane]);
+  recordMath(KART.q, KART.choices[lane] === KART.q.ans);
   if (KART.choices[lane] === KART.q.ans) {
     G.stats.right++; G.run.right++; mathStreak.n++; KART.right++;
     const hard = KART.q.op === 'mul' || KART.q.op === 'div';
     const pts = mathPoints(KART.q.op, mathStreak.n) * 2, coins = coinBase() + Math.min(mathStreak.n - 1, 5) + (hard ? 2 : 0);
-    G.coins += coins; addPoints(pts, at.clone().setY(6), `+${coins}🪙`, true);
+    G.coins += coins; addPoints(pts, at.clone().setY(6), `+${coins}🪙`, true, true);
     l.set(`✅ ${KART.q.ans}`, '#2e7d32'); burst(at, 0x7dff9b, 30, 10); sfx('cash'); KART.spd += 3;   // a little boost
     if (mathStreak.n % KING_STREAK === 0) startKing();
     else if (mathStreak.n % 3 === 0) { const pr = pick(prizeOptions()); pr.give(); msg('🎁 Premiekiste: ' + pr.label, '#ffd23f'); }
@@ -4577,7 +4837,7 @@ function kartPass(lane) {
   KART.n++;
   if (KART.n >= KART.GATES) {
     const bonus = KART.right * 300;
-    if (bonus) addPoints(bonus, P.pos.clone().setY(P.pos.y + 3), 'MÅLGANG! 🏁', true);
+    if (bonus) addPoints(bonus, P.pos.clone().setY(P.pos.y + 3), 'MÅLGANG! 🏁', true, true);
     stopKart(`🏁 ${KART.right}/${KART.GATES}${KART.right === KART.GATES ? ' 🏆' : ''}`); sfx('win');
     return;
   }
@@ -4751,13 +5011,14 @@ function updateBridge(dt) {
       const { t, r, c } = best;
       if (!BR.on) breakTile(t);
       else if (r === BR.cur && c === BR.right) {
+        recordMath(BR.q, true);
         t.solid = true; t.m.material = BR.good; BR.cur++;
         G.stats.right++; G.run.right++;
-        const pts = mathPoints(BR.q.op, 1); G.coins += coinBase(); addPoints(pts, new V3(t.x, H + 2, t.z), '✅', true);
+        const pts = mathPoints(BR.q.op, 1); G.coins += coinBase(); addPoints(pts, new V3(t.x, H + 2, t.z), '✅', true, true);
         burst(new V3(t.x, H + 0.5, t.z), 0x69f0ae, 20, 6); sfx('cash');
         bridgeRow();
       } else {
-        if (r === BR.cur && BR.q) G.stats.wrong++;
+        if (r === BR.cur && BR.q) { G.stats.wrong++; recordMath(BR.q, false); }
         breakTile(t); sfx('wrong');
       }
     }
@@ -4767,7 +5028,7 @@ function updateBridge(dt) {
   if (onTop && P.pos.z > BR.GOAL && Math.abs(P.pos.x - BR.X) < BR.HALF) {
     if (BR.cur >= BR.ROWS) {
       leaveBridge(false, true); BR.showT = 4;
-      addPoints(5000, P.pos.clone().setY(P.pos.y + 3), 'KROKODILLEBROEN!', true); G.coins += 100;
+      addPoints(5000, P.pos.clone().setY(P.pos.y + 3), 'KROKODILLEBROEN!', true, true); G.coins += 100;
       for (let i = 0; i < 4; i++) burst(P.pos.clone().add(new V3(rr(-4, 4), rr(3, 7), rr(-4, 4))), pick([0xffd23f, 0xff4081, 0x40c4ff, 0x69f0ae]), 30, 12);
       startKing('DU KOM OVER KROKODILLEBROEN!'); save();
     } else {
