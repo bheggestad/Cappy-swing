@@ -5789,28 +5789,36 @@ let SUPER = null;
   }
   scene.add(mergedMesh(p));
   const sign = textSprite('👹 Trollets hule – trollet er løs i byen!', '#4a148c', '#fff', 512, 64, 'bold 32px Segoe UI, sans-serif'); sign.scale.set(12, 1.5, 1); sign.position.set(A.x, 9, A.z + 25); scene.add(sign);
-  const T = [part(CYL, 0x5b6b45, 0.7, 0.9, 0, 0.55, 1.8, 0.55), part(CYL, 0x5b6b45, -0.7, 0.9, 0, 0.55, 1.8, 0.55), part(SPH, 0x4e5d3a, 0.7, 0.15, 0.3, 0.6, 0.3, 0.8), part(SPH, 0x4e5d3a, -0.7, 0.15, 0.3, 0.6, 0.3, 0.8),
-    part(SPH, 0x6b7f52, 0, 2.9, 0, 1.6, 1.7, 1.3), part(SPH, 0x8a9a6a, 0, 2.6, 0.6, 1.2, 1.2, 0.9), part(CYL, 0x6d4c41, 0, 1.95, 0, 1.55, 0.6, 1.25),
-    part(CYL, 0x6b7f52, 1.75, 2.9, 0.2, 0.4, 2.0, 0.4, 0, 0, 0.45), part(CYL, 0x6b7f52, -1.75, 2.9, 0.2, 0.4, 2.0, 0.4, 0, 0, -0.45), part(SPH, 0x5b6b45, 2.2, 1.9, 0.4, 0.5, 0.5, 0.5), part(SPH, 0x5b6b45, -2.2, 1.9, 0.4, 0.5, 0.5, 0.5),
+  // the troll is built in parts so arms and legs can move: a body (with the head), two arms on shoulder pivots and two legs on hip pivots
+  const T = [part(SPH, 0x6b7f52, 0, 2.9, 0, 1.6, 1.7, 1.3), part(SPH, 0x8a9a6a, 0, 2.6, 0.6, 1.2, 1.2, 0.9), part(CYL, 0x6d4c41, 0, 1.95, 0, 1.55, 0.6, 1.25),
     part(SPH, 0x6b7f52, 0, 4.9, 0.2, 1.1, 1.0, 1.0), part(SPH, 0x7d8f5f, 0, 4.75, 1.35, 0.36, 0.36, 0.75), part(SPH, 0x7d8f5f, 0, 4.6, 1.95, 0.3, 0.3, 0.3),
     part(CONE, 0x6b7f52, 1.15, 5.1, 0, 0.3, 0.8, 0.2, 0, 0, -1.2), part(CONE, 0x6b7f52, -1.15, 5.1, 0, 0.3, 0.8, 0.2, 0, 0, 1.2),
     part(SPH, 0x33691e, 0, 5.75, -0.05, 1.05, 0.45, 0.95), part(SPH, 0x558b2f, 0.5, 5.9, 0.2, 0.4, 0.3, 0.4), part(SPH, 0x2e7d32, -0.45, 5.95, -0.2, 0.45, 0.3, 0.4),
     part(CONE, 0xfffde7, 0.35, 4.25, 1.05, 0.1, 0.4, 0.1, PI), part(CONE, 0xfffde7, -0.35, 4.25, 1.05, 0.1, 0.4, 0.1, PI), part(BOX, 0x3e2723, 0, 4.4, 1.05, 0.7, 0.12, 0.1),
-    part(CYL, 0x6d4c41, 2.5, 2.6, 1.3, 0.22, 3.2, 0.22, 0.9, 0, 0), part(SPH, 0x5d4037, 2.5, 3.6, 2.6, 0.7, 0.7, 0.7)];
-  for (let i = 0; i < 4; i++) T.push(part(CONE, 0x3e2723, 2.5 + Math.cos(i * 1.6) * 0.6, 3.6 + Math.sin(i * 1.6) * 0.6, 2.6, 0.12, 0.4, 0.12, 0, 0, i * 1.6 - PI / 2));
+    part(SPH, 0x6b7f52, 1.3, 3.75, 0.2, 0.55, 0.5, 0.55), part(SPH, 0x6b7f52, -1.3, 3.75, 0.2, 0.55, 0.5, 0.55)];   // shoulders
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, emissive: 0xff0000, emissiveIntensity: 0 });
   const g = new THREE.Group(); g.add(mergedMesh(T, mat));
+  const limb = (x, y, z, parts) => { const pv = new THREE.Group(); pv.position.set(x, y, z); pv.add(mergedMesh(parts, mat)); g.add(pv); return pv; };
+  const club = [part(CYL, 0x6d4c41, 1.2, -1.2, 1.1, 0.22, 3.2, 0.22, 0.9, 0, 0), part(SPH, 0x5d4037, 1.2, -0.2, 2.4, 0.7, 0.7, 0.7)];
+  for (let i = 0; i < 4; i++) club.push(part(CONE, 0x3e2723, 1.2 + Math.cos(i * 1.6) * 0.6, -0.2 + Math.sin(i * 1.6) * 0.6, 2.4, 0.12, 0.4, 0.12, 0, 0, i * 1.6 - PI / 2));
+  const limbs = {
+    armR: limb(1.3, 3.8, 0.2, [part(CYL, 0x6b7f52, 0.45, -0.9, 0, 0.4, 2.0, 0.4, 0, 0, 0.45), part(SPH, 0x5b6b45, 0.9, -1.9, 0.2, 0.5, 0.5, 0.5), ...club]),   // holds the club
+    armL: limb(-1.3, 3.8, 0.2, [part(CYL, 0x6b7f52, -0.45, -0.9, 0, 0.4, 2.0, 0.4, 0, 0, -0.45), part(SPH, 0x5b6b45, -0.9, -1.9, 0.2, 0.5, 0.5, 0.5)]),   // throws the stones
+    legR: limb(0.7, 1.8, 0, [part(CYL, 0x5b6b45, 0, -0.9, 0, 0.55, 1.8, 0.55), part(SPH, 0x4e5d3a, 0, -1.65, 0.3, 0.6, 0.3, 0.8)]),
+    legL: limb(-0.7, 1.8, 0, [part(CYL, 0x5b6b45, 0, -0.9, 0, 0.55, 1.8, 0.55), part(SPH, 0x4e5d3a, 0, -1.65, 0.3, 0.6, 0.3, 0.8)]),
+  };
+  limbs.stone = mergedMesh([part(SPH, 0x8d8a80, -0.9, -2.25, 0.4, 0.5, 0.45, 0.5), part(SPH, 0x6d6a62, -0.75, -2.1, 0.6, 0.25, 0.25, 0.25)]); limbs.stone.visible = false; limbs.armL.add(limbs.stone);
   for (const x of [0.42, -0.42]) { const m = new THREE.Mesh(new THREE.SphereGeometry(0.17, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffeb3b })); m.position.set(x, 5.15, 1.0); g.add(m); }
   const S = 3.2; g.scale.setScalar(S); g.position.copy(A).setY(0.3); scene.add(g);
   const shield = new THREE.Mesh(new THREE.SphereGeometry(1, 28, 18), new THREE.MeshBasicMaterial({ color: 0x80d8ff, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
   shield.scale.setScalar(13); shield.position.set(A.x, 9, A.z); scene.add(shield);
-  const lab = textSprite('MEGA-TROLLET TRULS', '#4a148c', '#ffeb3b'); lab.scale.set(8, 2, 1); lab.position.set(A.x, 24, A.z); scene.add(lab);
+  const lab = textSprite('MEGA-TROLLET', '#4a148c', '#ffeb3b'); lab.scale.set(8, 2, 1); lab.position.set(A.x, 24, A.z); scene.add(lab);
   const beacon = new THREE.Mesh(new THREE.CylinderGeometry(2, 2, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xe040fb, transparent: true, opacity: 0.2, depthWrite: false }));
   beacon.position.set(A.x, 80, A.z); scene.add(beacon);
   SUPER = { super: true, kind: 'troll', name: 'Mega-Trollet', mesh: g, mat, shield, lab, beacon, tele: new THREE.Object3D(), stars: new THREE.Group(),
     home: A.clone().setY(0), pos: A.clone().setY(0.3), center: new V3(A.x, 9.5, A.z), top: 0, r: 7, s: S, level: 4, maxHp: 5000, hp: 5000, alive: true,
     shootT: 3, stompT: 4, carT: 4, flash: 0, introduced: false, yaw: 0, state: 'idle', stateT: 0, burn: 0, hover: 0, mathCD: 0, deathT: 0, shieldOn: true,
-    legK: null, ev: new Set(), car: null, roarMsgT: 0 };
+    legK: null, ev: new Set(), car: null, roarMsgT: 0, limbs, throwT: -1, thrown: false };
   g.rotation.order = 'YXZ';   // so leaning forward (x) is in the troll's own frame
   bosses.push(SUPER);
 }
@@ -5869,6 +5877,32 @@ function trullPose(t, out) {
   if (a < 6) { const f = (a - 5.2) / 0.8; mix(L.climb, L.roof, f); out.p.y = L.H - 4 * (1 - f) + Math.sin(f * PI) * 4; out.ph = 'climb'; out.face = Math.atan2(-L.n.x, -L.n.z); return out; }
   if (a < 9.8) { out.p.copy(L.roof); out.p.y = L.H; out.ph = 'roof'; return out; }
   const f = Math.min(1, (a - 9.8) / 1.15); mix(L.roof, L.to, f); out.p.y = L.H * (1 - f) + 0.3 * f + Math.sin(f * PI) * 14; out.ph = 'jump'; return out;
+}
+// arms and legs of the troll. rotation.x on a pivot: + swings the limb backwards/up behind, − forwards.
+// rotation.z: for the right arm − brings the hand in towards the middle, + spreads it out (the left arm the other way round)
+function trollLimbs(B, T, dt) {
+  const Lm = B.limbs, ph = T.ph, s5 = Math.sin(time * 5), C = B.car;
+  let aR = [0, 0], aL = [0, 0], lR = [0, 0], lL = [0, 0], fast = false;
+  if (ph === 'walk') { lR = [s5 * 0.6, 0]; lL = [-s5 * 0.6, 0]; aR = [-s5 * 0.55, 0.1]; aL = [s5 * 0.55, -0.1]; }   // stomping steps, arms swinging the other way
+  else if (ph === 'climb') { const c = Math.sin(time * 9); aR = [2.7 + c * 0.45, -0.2]; aL = [2.7 - c * 0.45, 0.2]; lR = [-0.5 + c * 0.5, 0]; lL = [-0.5 - c * 0.5, 0]; }   // hand over hand up the wall
+  else if (ph === 'jump') { aR = [2.9, 0.6]; aL = [2.9, -0.6]; lR = [-0.8, 0.1]; lL = [0.5, -0.1]; }
+  else if (ph === 'roar') { const sh = Math.sin(time * 14) * 0.15; aR = [2.4 + sh, 0.7]; aL = [2.4 - sh, -0.7]; lR = [0, 0.15]; lL = [0, -0.15]; }   // arms out, shaking with rage
+  else if (ph === 'roof') { const w = Math.sin(time * 3); aR = [2.3 + w * 0.5, 0.5]; aL = [2.3 - w * 0.5, -0.5]; }   // waving his arms on the roof
+  else if (ph === 'smash') {   // the club comes down on the house, once every punch
+    const f = ((((T.a - 1.2) % 1.4) + 1.4) % 1.4) / 1.4;
+    aR = [f < 0.16 ? 2.8 * f / 0.16 : f < 0.26 ? 2.8 - 4.2 * (f - 0.16) / 0.1 : -1.4 * (1 - (f - 0.26) / 0.74), -0.15];
+    aL = [0.7, -0.4]; lR = [-0.35, 0]; lL = [0.35, 0]; fast = true;
+  } else { const br = Math.sin(time * 1.5) * 0.08; aR = [br, 0.05]; aL = [-br, -0.05]; }
+  if (C && C.ph === 'grab') { const f = Math.min(1, C.t / 0.6); aR = [PI * f, -0.45 * f]; aL = [PI * f, 0.45 * f]; fast = true; }   // lifts the car over his head
+  else if (C && C.ph === 'fly' && C.t < 0.5) { aR = [-1.2, -0.25]; aL = [-1.2, 0.25]; lR = [-0.4, 0]; fast = true; }   // ...and hurls it
+  if (B.throwT >= 0) {   // stone throw with the left arm: wind up behind the head, swing over and forward
+    const t = B.throwT; fast = true; if (ph !== 'walk' && ph !== 'climb') aR = [0.35, 0.15];   // the club arm stays down for balance
+    aL = t < 0.45 ? [2.7 * t / 0.45, -0.35] : t < 0.62 ? [2.7 - 4.0 * (t - 0.45) / 0.17, -0.15] : [-1.3 * (1 - (t - 0.62) / 0.38), 0];
+    if (ph !== 'walk') { lL = [-0.35, 0]; lR = [0.3, 0]; }   // a step into the throw
+  }
+  const k = Math.min(1, dt * (fast ? 24 : 9)), ap = (o, t) => { o.rotation.x += (t[0] - o.rotation.x) * k; o.rotation.z += (t[1] - o.rotation.z) * k; };
+  ap(Lm.armR, aR); ap(Lm.armL, aL); ap(Lm.legR, lR); ap(Lm.legL, lL);
+  Lm.stone.visible = B.throwT >= 0 && B.throwT < 0.55;
 }
 // cracks left on the walls he punches (a small pool that is reused)
 const CRACKS = [];
@@ -5954,6 +5988,7 @@ function updateSuper(B, dt) {
   const wantFace = T.face !== null && !(hd < 45 && (T.ph === 'walk' || T.ph === 'roar')) ? T.face : Math.atan2(P.pos.x - B.pos.x, P.pos.z - B.pos.z);
   B.yaw = lerpAngle(B.yaw, wantFace, dt * (T.ph === 'climb' ? 8 : 3));
   B.mesh.rotation.set(T.lean, B.yaw, T.wob);
+  trollLimbs(B, T, dt);
   const bob = T.ph === 'walk' ? Math.abs(Math.sin(time * 5)) * 0.7 : T.ph === 'roof' || T.ph === 'roar' ? Math.abs(Math.sin(time * 1.6)) * 0.3 : 0;
   B.mesh.position.set(B.pos.x, B.pos.y + bob, B.pos.z);
   B.center.set(B.pos.x, B.pos.y + 9.2, B.pos.z);
@@ -5991,13 +6026,19 @@ function updateSuper(B, dt) {
     msg(`👹 ${B.name}: «HOHOHO! Jeg er løs i byen – og ingen liten capybara klarer meg ALENE!»`, '#ff8080');
     if (!room) setTimeout(() => msg('🛡️ Super-bossen må tas av minst 2 spillere sammen – bli med i et klasserom!', '#80d8ff'), 2500);
   }
+  // a stone throw: wind up with the stone behind the head, the stone leaves the hand in the middle of the swing
+  if (B.throwT >= 0) {
+    B.throwT += dt;
+    if (!B.thrown && B.throwT >= 0.55) { B.thrown = true; if (playing() && d < 130) shootOrb(B, 0, true); }
+    if (B.throwT > 1) B.throwT = -1;
+  }
   if (d > 120 || !playing()) return d;
   // ---- attacks: rocks, cars, stomps
   const busy = T.ph === 'climb' || T.ph === 'jump';
   B.shootT -= dt;
-  if (B.shootT <= 0 && !busy) { B.shootT = T.ph === 'roof' ? rr(1.2, 1.7) : rr(1.8, 2.6); shootOrb(B, 0, true); }
+  if (B.shootT <= 0 && !busy && B.throwT < 0 && !B.car) { B.shootT = T.ph === 'roof' ? rr(1.2, 1.7) : rr(1.8, 2.6); B.throwT = 0; B.thrown = false; }
   B.carT -= dt;
-  if (B.carT <= 0 && !busy && !B.car && hd < 110) { B.carT = rr(3.5, 5.5); grabCar(B); }
+  if (B.carT <= 0 && !busy && !B.car && B.throwT < 0 && hd < 110) { B.carT = rr(3.5, 5.5); grabCar(B); }
   const dy = P.pos.y - B.pos.y;
   if (hd < 15 && dy < 4 && dy > -2 && !busy) {
     B.stompT -= dt;
