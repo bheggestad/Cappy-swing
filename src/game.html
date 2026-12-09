@@ -1068,8 +1068,6 @@ cm(SPH, blackMat, -0.4, 1.93, 1.62, 0.085, 0.085, 0.085);
 const glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 cm(SPH, glintMat, 0.45, 1.97, 1.68, 0.03, 0.03, 0.03);
 cm(SPH, glintMat, -0.45, 1.97, 1.68, 0.03, 0.03, 0.03);
-cm(SPH, darkMat, 0.42, 1.99, 1.58, 0.1, 0.035, 0.1);
-cm(SPH, darkMat, -0.42, 1.99, 1.58, 0.1, 0.035, 0.1);
 for (const s of [1, -1]) {
   cm(SPH, darkMat, s * 0.3, 2.18, 1.0, 0.13, 0.11, 0.07);
   cm(SPH, pinkMat, s * 0.31, 2.18, 1.04, 0.08, 0.065, 0.03);
@@ -1930,7 +1928,7 @@ function aiUpdate(e, dt) {
       if (a.kneel > 0) {
         a.kneel -= dt; e.mesh.rotation.order = 'YXZ';
         p.y = groundH(p.x, p.z) - 0.42; e.mesh.rotation.set(0.45, Math.atan2(a.hx - p.x, a.hz - p.z), 0);
-        if (Math.random() < dt * 0.5) popup(pick(['🙏', '🙏 Hellige katt!', '😻', '🙏 Ragdoll!']), p.clone().setY(p.y + 2.4), '#ffe0f0', 20);
+        if (Math.random() < dt * 0.5) popup(pick(['🙏', '🙏 Hellige katt!', '😊', '🙏 Ragdoll!']), p.clone().setY(p.y + 2.4), '#ffe0f0', 20);
         if (a.kneel <= 0) placeWalker(e);
         return;
       }
@@ -5042,10 +5040,10 @@ const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Gro
   const earOut = new THREE.MeshStandardMaterial({ color: 0x4a3328, map: furStrokeTex, roughness: 0.9 }), earIn = new THREE.MeshStandardMaterial({ color: 0xd8aaa2, roughness: 0.9 });
   const irisTex = canvasTex(256, 128, (g, w, h) => {
     const x = w / 4, y = h / 2, gr = g.createRadialGradient(x, y, 0, x, y, 30);
-    gr.addColorStop(0, '#d6ecfc'); gr.addColorStop(0.45, '#8cc4f0'); gr.addColorStop(0.8, '#4f8fcf'); gr.addColorStop(1, '#1f3f66');
-    g.fillStyle = '#1f3f66'; g.fillRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 60; i++) { const a = rr(0, PI * 2), r0 = rr(6, 12), r1 = rr(18, 28); g.strokeStyle = `rgba(255,255,255,${rr(0.08, 0.25)})`; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.stroke(); }
-    g.fillStyle = '#05070a'; g.beginPath(); g.ellipse(x, y, 4, 20, 0, 0, PI * 2); g.fill();   // slit pupil
+    gr.addColorStop(0, '#e8f6ff'); gr.addColorStop(0.5, '#a8d8ff'); gr.addColorStop(0.85, '#6fb2ec'); gr.addColorStop(1, '#3f7fbf');
+    g.fillStyle = '#3f7fbf'; g.fillRect(0, 0, w, h); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 40; i++) { const a = rr(0, PI * 2), r0 = rr(14, 17), r1 = rr(21, 28); g.strokeStyle = `rgba(255,255,255,${rr(0.08, 0.2)})`; g.beginPath(); g.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); g.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); g.stroke(); }
+    g.fillStyle = '#10141c'; g.beginPath(); g.ellipse(x, y, 13, 15, 0, 0, PI * 2); g.fill();   // big round pupil (kitten eyes are cute, slits looked scary)
   }, false);
   const eyeMat = new THREE.MeshStandardMaterial({ map: irisTex, roughness: 0.08 }), glint = new THREE.MeshBasicMaterial({ color: 0xffffff });
   const whisk = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 });
@@ -5053,8 +5051,9 @@ const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Gro
     fp(C.head, FW, s * 0.3, -0.12, 0.02, 0.2, 0.23, 0.23, 1.5);   // fluffy cheeks
     fp(C.head, FW, s * 0.065, -0.12, 0.33, 0.085, 0.07, 0.07, 0.35);   // whisker pads
     const eye = new THREE.Group(); eye.position.set(s * 0.15, 0.07, 0.325); eye.rotation.y = s * 0.28; C.head.add(eye); C.eyes.push(eye);
-    const ball = new THREE.Mesh(SPH_HI, eyeMat); ball.scale.set(0.075, 0.068, 0.06); eye.add(ball);
-    const gl = new THREE.Mesh(SPH, glint); gl.position.set(-s * 0.02, 0.025, 0.055); gl.scale.setScalar(0.012); eye.add(gl);
+    const ball = new THREE.Mesh(SPH_HI, eyeMat); ball.scale.set(0.088, 0.088, 0.065); eye.add(ball);
+    const gl = new THREE.Mesh(SPH, glint); gl.position.set(-s * 0.025, 0.03, 0.06); gl.scale.setScalar(0.022); eye.add(gl);   // two sparkles
+    const gl2 = new THREE.Mesh(SPH, glint); gl2.position.set(s * 0.025, -0.025, 0.062); gl2.scale.setScalar(0.011); eye.add(gl2);
     const ear = new THREE.Group(); ear.position.set(s * 0.25, 0.36, -0.03); ear.rotation.z = -s * 0.35; C.head.add(ear); C.ears.push(ear);
     cm(CONE, earOut, 0, 0.13, 0, 0.16, 0.32, 0.1, ear); const inn = cm(CONE, earIn, 0, 0.11, 0.05, 0.1, 0.24, 0.04, ear); inn.castShadow = false;
     for (let i = 0; i < 6; i++) {   // long white whiskers
@@ -5077,7 +5076,7 @@ const CAT = { g: new THREE.Group(), body: new THREE.Group(), head: new THREE.Gro
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 160, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xff80ab, transparent: true, opacity: 0.25, depthWrite: false }));
   beam.position.set(CAT_POS.x, CAT_POS.y + 20 + 80, CAT_POS.z); scene.add(beam);
   // speech bubble you can see from far away, and a sign on the tower
-  const bub = textSprite('🐟 Mjau! Fisk og kos, takk! 💕', 'rgba(255,255,255,0.92)', '#ad1457', 512, 64, 'bold 34px Segoe UI, sans-serif');
+  const bub = textSprite('🐟 Mjau! Fisk og kos, takk! 😊', 'rgba(255,255,255,0.92)', '#ad1457', 512, 64, 'bold 34px Segoe UI, sans-serif');
   bub.scale.set(26, 3.25, 1); bub.position.set(CAT_POS.x, CAT_POS.y + 15, CAT_POS.z); scene.add(bub); C.bubble = bub;
   const sg = textSprite('🐈 KATTETÅRNET – katten på toppen vil ha fisk og kos!', '#ad1457', '#fff', 1024, 64, 'bold 34px Segoe UI, sans-serif');
   sg.scale.set(30, 1.9, 1); scene.add(sg); fixSign(sg, -PI / 2, new V3(CAT_TOWER.x - 23.15, 16, CAT_TOWER.z));
@@ -5125,18 +5124,18 @@ function updateCat(dt) {
   C.head.rotation.set(mix(A.hx, B.hx) + (C.eatT > 0 ? 0.45 + Math.sin(time * 14) * 0.1 : 0), C.look, mix(A.hz, B.hz) + (C.kosT > 0 ? Math.sin(time * 6) * 0.25 : 0));
   // blink now and then; slow, loving blinks while you cuddle her; little ear twitches
   C.blinkT -= dt; if (C.blinkT < -0.14) C.blinkT = rr(2.5, 6);
-  const lid = C.blinkT < 0 ? 0.1 : C.kosT > 0 ? 0.35 : C.back ? 0.6 : 1;
+  const lid = C.blinkT < 0 ? 0.1 : C.kosT > 0 ? 0.8 : C.back ? 0.75 : 1;   // only a tiny happy squint (half-closed eyes looked sad/scary)
   for (const e of C.eyes) e.scale.y += (lid - e.scale.y) * Math.min(1, dt * (C.blinkT < 0 ? 40 : 8));
   C.earT -= dt; if (C.earT < -0.25) C.earT = rr(3, 8);
   C.ears.forEach((e, i) => { e.rotation.x = C.earT < 0 && i === (Math.floor(C.earT * 100) & 1) ? -0.35 : 0; });
   if (uf % 20 === 0) { const show = camera.position.distanceTo(CAT_POS) < 160; if (C.shells[0].visible !== show) for (const s of C.shells) s.visible = show; }
   C.legs.forEach((L, i) => { const w = Math.sin(time * 2 + i * 1.7) * 0.15 * e; L.rotation.set(mix(A.legs[i][0], B.legs[i][0]) + w, 0, mix(A.legs[i][1], B.legs[i][1]) + w); });
   C.tail.rotation.set(mix(A.tx, B.tx), mix(A.ty, B.ty) + Math.sin(time * (C.kosT > 0 ? 6 : 1.3)) * 0.35, 0);
-  if (C.kosT > 0 && Math.random() < dt * 10) emit(catHeadPos().add(tmpV.set(rr(-2, 2), 2, rr(-2, 2))), tmpV2.set(rr(-1, 1), rr(3, 5), rr(-1, 1)), pick([0xff6fa8, 0xff8fc0, 0xffffff]), rr(0.4, 0.8), 1.2, -1);
+  if (C.kosT > 0 && Math.random() < dt * 2.5) popup(pick(['😊', '😄', '😁', '😃']), catHeadPos().add(tmpV.set(rr(-2.5, 2.5), rr(1.5, 3), rr(-2.5, 2.5))), '#ffe082', 24);   // she hands out smileys
   C.bubble.visible = !C.fed || C.kos < CAT_KOS;
   // Cappy can not walk through her
   if (dh < 3.6 && P.pos.y > CAT_POS.y - 0.5 && P.pos.y < CAT_POS.y + 6 && !DRIVE.on) { const k = 3.6 / Math.max(dh, 0.01); P.pos.x = CAT_POS.x + dx * k; P.pos.z = CAT_POS.z + dz * k; }
-  if (dh < 30 && Math.abs(P.pos.y - CAT_POS.y) < 6 && time > C.sayT) { C.sayT = time + 30; popup(C.fed ? 'Purr... mer kos? 😻' : 'Mjau! Jeg vil ha kos og fisk! 🐟💕', catHeadPos().setY(CAT_POS.y + 11), '#ff8fc0', 26); }
+  if (dh < 30 && Math.abs(P.pos.y - CAT_POS.y) < 6 && time > C.sayT) { C.sayT = time + 30; popup(C.fed ? 'Purr... mer kos? 😊' : 'Mjau! Jeg vil ha kos og fisk! 🐟😊', catHeadPos().setY(CAT_POS.y + 11), '#ff8fc0', 26); }
 }
 function catInteract() {
   const s = CAT_TOWER.stall;
@@ -5146,9 +5145,9 @@ function catInteract() {
   if (Math.hypot(P.pos.x - CAT_POS.x, P.pos.z - CAT_POS.z) < 8.5 && P.pos.y > CAT_POS.y - 1 && P.pos.y < CAT_POS.y + 9) {
     if (P.fish && !CAT.fed) return { kind: 'catfish', label: '🐟 Gi fisk', hint: `🐈 Katten lukter fisken! Trykk ${KEY('R')} for å gi den fisk` };
     const left = Math.max(0, CAT_KOS - CAT.kos);
-    const hint = !CAT.fed ? `😺 Katten vil ha kos og fisk! Kos med ${KEY('R')} – fisken er gratis i fiskeboden nede på bakken 🐟`
-      : `😻 Mett og glad! Kos ${left} gang${left > 1 ? 'er' : ''} til (${KEY('R')})`;
-    return { kind: 'catkos', label: CAT.back ? '😻 Magekos' : '😺 Kos', hint };
+    const hint = !CAT.fed ? `😊 Katten vil ha kos og fisk! Kos med ${KEY('R')} – fisken er gratis i fiskeboden nede på bakken 🐟`
+      : `😄 Mett og glad! Kos ${left} gang${left > 1 ? 'er' : ''} til (${KEY('R')})`;
+    return { kind: 'catkos', label: CAT.back ? '😄 Magekos' : '😊 Kos', hint };
   }
   return null;
 }
@@ -5164,14 +5163,14 @@ function catFeed() {
 }
 function catKos() {
   CAT.kos++; CAT.kosT = 1.6; sfx('pick');
-  popup(!CAT.fed && CAT.kos % 2 === 0 ? 'Mjau! Hvor er fisken? 🐟' : pick(['Purrrr 💕', 'Mrrrr 😻', 'Purr purr 💗', 'Mjaaau 💕', 'Kos! 💗']), catHeadPos().setY(CAT_POS.y + 10), '#ff8fc0', 28);
+  popup(!CAT.fed && CAT.kos % 2 === 0 ? 'Mjau! Hvor er fisken? 🐟' : pick(['Purrrr 😊', 'Mrrrr 😄', 'Purr purr 😁', 'Mjaaau 😊', 'Kos! 😃']), catHeadPos().setY(CAT_POS.y + 10), '#ff8fc0', 28);
   catCheck();
 }
 function catCheck() {
   if (!CAT.fed || CAT.kos < CAT_KOS) return;
   CAT.fed = false; CAT.kos = 0; CAT.back = true; CAT.backT = 10;   // happy cat: belly up!
   catMode = CAT_TIME; applySkin('ragdoll');
-  msg(`🐈 Katten er fornøyd – du er en RAGDOLL i 5 minutter! Stå stille litt, så legger du deg på ryggen 😻`, '#ff8fc0'); sfx('win');
+  msg(`🐈 Katten er fornøyd – du er en RAGDOLL i 5 minutter! Stå stille litt, så legger du deg på ryggen 😄`, '#ff8fc0'); sfx('win');
   for (let i = 0; i < 30; i++) emit(tmpV.copy(P.pos).setY(P.pos.y + 1.5), tmpV2.set(rr(-5, 5), rr(4, 10), rr(-5, 5)), pick([0xff6fa8, 0xffffff, 0xf3e8d8]), rr(0.4, 0.9), 1.5, 8);
 }
 
