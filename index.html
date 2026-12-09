@@ -3648,7 +3648,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261209171550';
+const BUILD = '20261209172441';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -5495,14 +5495,15 @@ const KART = { on: false, C: new V3(1 * CELL, 0.3, 1 * CELL), th: 0, r: 23, spd:
 KART.TH0 = -PI / 2;
 {
   const C = KART.C, p = [], E = KART.EDGE;
-  const ring = (r0, r1, col, y) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 80), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9 })); m.rotation.x = -PI / 2; m.position.set(C.x, y, C.z); m.receiveShadow = true; scene.add(m); };
-  ring(E[0] - 0.15, E[3] + 0.15, 0x37373d, 0.34);
-  ring(0, E[0] - 0.15, 0x5e9c45, 0.33);
-  ring(E[1] - 0.1, E[1] + 0.1, 0xffffff, 0.35); ring(E[2] - 0.1, E[2] + 0.1, 0xffffff, 0.35);
+  // layers lie close together: polygonOffset (o = layer) keeps them from flickering against each other from far away
+  const ring = (r0, r1, col, y, o) => { const m = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 80), new THREE.MeshStandardMaterial({ color: col, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -o, polygonOffsetUnits: -2 * o })); m.rotation.x = -PI / 2; m.position.set(C.x, y, C.z); m.receiveShadow = true; scene.add(m); };
+  ring(E[0] - 0.15, E[3] + 0.15, 0x37373d, 0.34, 2);
+  ring(0, E[0] - 0.15, 0x5e9c45, 0.32, 1);
+  ring(E[1] - 0.1, E[1] + 0.1, 0xffffff, 0.355, 3); ring(E[2] - 0.1, E[2] + 0.1, 0xffffff, 0.355, 3);
   // red/white kerbs
   for (let i = 0; i < 56; i++) { const a = i / 56 * PI * 2, col = i % 2 ? 0xffffff : 0xe53935; for (const r of [E[0] - 0.2, E[3] + 0.2]) p.push(part(BOX, col, C.x + Math.cos(a) * r, 0.42, C.z + Math.sin(a) * r, 0.5, 0.18, 2.3, 0, -a, 0)); }
   // checkered start line
-  for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) p.push(part(BOX, (i + j) % 2 ? 0x111111 : 0xffffff, C.x + (j - 0.5) * 1.05, 0.36, C.z - E[0] - 0.5 - i * 1.05, 1.05, 0.02, 1.05));
+  for (let i = 0; i < 10; i++) for (let j = 0; j < 2; j++) p.push(part(BOX, (i + j) % 2 ? 0x111111 : 0xffffff, C.x + (j - 0.5) * 1.05, 0.38, C.z - E[0] - 0.5 - i * 1.05, 1.05, 0.02, 1.05));
   // the gate (on the far side of the ring), with an answer label over each lane
   for (let k = 0; k < 1; k++) {
     const a = KART.TH0 + PI, u = new V3(Math.cos(a), 0, Math.sin(a));
