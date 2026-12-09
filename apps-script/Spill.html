@@ -133,7 +133,6 @@
   #bGrab.holding { border-color: #ffd23f; background: rgba(120,90,0,.45); }
   #bJump { right: calc(30px * var(--s, 1)); bottom: calc(130px * var(--s, 1)); }
   #bWhip { right: calc(114px * var(--s, 1)); bottom: calc(104px * var(--s, 1)); }
-  #bFart { right: calc(214px * var(--s, 1)); bottom: calc(26px * var(--s, 1)); }
   #bPower { right: calc(102px * var(--s, 1)); bottom: calc(184px * var(--s, 1)); border-color: #ffd23f; }
   #bDown { right: calc(26px * var(--s, 1)); bottom: calc(212px * var(--s, 1)); }
   #bAct { left: 50%; transform: translateX(-50%); bottom: 18px; width: auto; height: auto; border-radius: 22px; padding: calc(10px * var(--s, 1)) calc(20px * var(--s, 1)); font-size: calc(20px * var(--s, 1)); flex-direction: row; border-color: #7dff9b; background: rgba(0,80,30,.55); }
@@ -202,7 +201,7 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
   <div id="combo"></div>
   <div id="hint"></div>
   <div id="help">
-    <b>Piler/WASD</b> gå · <b>Mus</b> se · <b>Shift</b> løp · <b>Mellomrom</b> hopp · <b>F</b> fis 💨 · <b>R</b> løs mattestykke / bruk · <b>P</b> pause<br>
+    <b>Piler/WASD</b> gå · <b>Mus</b> se · <b>Shift</b> løp · <b>Mellomrom</b> hopp · <b>R</b> løs mattestykke / bruk · <b>P</b> pause<br>
     <b>Venstre klikk (hold)</b> eller <b>X</b>: sving · sikt på nær bygning = tunge-zip · <b>Mellomrom</b> dra deg inn<br>
     <b>Gå mot vegg</b> = klatre · <b>Høyre klikk</b> / <b>G</b> grip / kast · <b>E</b> tungepisk · <b>Q</b> superkraft · <b>C</b> ned (fly) · <b>H</b> skjul
   </div>
@@ -217,7 +216,6 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
   <button class="tb" id="bGrab">✋<span>Grip</span></button>
   <button class="tb" id="bJump">⤒<span>Hopp</span></button>
   <button class="tb" id="bWhip">👅<span>Pisk</span></button>
-  <button class="tb" id="bFart">💨<span>Fis</span></button>
   <button class="tb hidden" id="bPower">⚡<span>Kraft</span></button>
   <button class="tb hidden" id="bDown">⤓<span>Ned</span></button>
   <button class="tb hidden" id="bAct">🧮 Løs</button>
@@ -249,8 +247,8 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
       <b>Mus</b><span>Se rundt</span>
       <b>Venstre museknapp (hold) / X</b><span>Se langs gata = sving · sikt på nær bygning = zip</span>
       <b>Høyre museknapp / G</b><span>Grip ting (også helikoptre!) · trykk igjen for å kaste</span>
-      <b>R</b><span>Løs mattestykke (de lilla ?-boblene), ta caps, bønner, spis på matboder</span>
-      <b>E · F · Q</b><span>Tungepisk · Fis 💨 · Superkraft (hammer, lasso, chili, frost, tornado, laser, duer)</span>
+      <b>R</b><span>Løs mattestykke (de lilla ?-boblene), ta caps, spis på matboder</span>
+      <b>E · Q</b><span>Tungepisk · Superkraft (hammer, lasso, chili, frost, tornado, laser, duer)</span>
       <b>B · P</b><span>Butikk på plassen midt i byen · Pause</span>
     </div>
     <div class="controls touch-only">
@@ -259,7 +257,7 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
       <b>👆 Trykk på et dyr</b><span>Tunga griper det du trykker på · har du noe i munnen, trykk der du vil kaste</span>
       <b>🕸️ Sving (hold)</b><span>Sving langs gata · sikt på nær bygning = zip</span>
       <b>✋ Grip / 🎯 Kast</b><span>Griper det som har grønn ring rundt seg · trykk igjen for å kaste</span>
-      <b>🧮 Løs</b><span>Dukker opp ved mattebobler, caps og bønneboder</span>
+      <b>🧮 Løs</b><span>Dukker opp ved mattebobler og caps</span>
       <b>⚡ Kraft</b><span>Superkraft: hammer, lasso, chili, frost, tornado</span>
     </div>
     <br><button id="play">SPILL!</button><br><button id="teacherBtn" class="opt" style="font-size:14px;padding:5px 12px">👩‍🏫 Lærer</button>
@@ -866,8 +864,6 @@ const SFX = {
   whip: () => { noise(0.25, 0.2, 2000); tone(500, 0.2, 'triangle', 0.05, 1500); },
   win: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.3, 'square', 0.06, null, i * 0.12)),
   cash: () => { tone(1500, 0.06, 'square', 0.05); tone(2000, 0.15, 'square', 0.05, null, 0.06); },
-  fart: () => { tone(95, 0.5, 'sawtooth', 0.16, 48); tone(140, 0.25, 'square', 0.06, 70, 0.08); noise(0.45, 0.22, 160); },
-  bigfart: () => { tone(70, 0.8, 'sawtooth', 0.2, 35); tone(110, 0.5, 'square', 0.08, 50, 0.1); noise(0.7, 0.3, 120); },
   ring: () => { tone(880, 0.15, 'triangle', 0.09, 1320); tone(1320, 0.25, 'triangle', 0.07, 1760, 0.1); },
   stun: () => [1200, 900, 1200, 900].forEach((f, i) => tone(f, 0.1, 'sine', 0.06, null, i * 0.08)),
   thunder: () => { noise(0.9, 0.35, 90); tone(60, 0.6, 'sawtooth', 0.12, 30); },
@@ -1517,7 +1513,7 @@ function updatePet(dt) {
 const P = {
   pos: new V3(0, 0.3, -14), vel: new V3(), grounded: true, yaw: 0, hp: 100,
   swing: null, held: null, pulling: null, hat: null, powers: {}, pOrder: [], petRent: null, skinRent: null,
-  whipT: 0, whipCD: 0, fartCD: 0, beanT: 0, flick: null, invuln: 0, lastHurt: 99, walkPh: 0, jumpQ: false, tongueExt: 0,
+  whipT: 0, whipCD: 0, flick: null, invuln: 0, lastHurt: 99, walkPh: 0, jumpQ: false, tongueExt: 0,
   wall: null, climbing: false, wallN: new V3(), wallB: null, combo: 0, airT: 0, chainT: 0, ringCombo: 0, lastRing: -99,
   breathing: false, chili: 1, lasso: null, tornado: false, frostCD: 0, dbl: false, scale: 1,
 };
@@ -1565,7 +1561,7 @@ function startKing(why = `${KING_STREAK} PÅ RAD!`) {
   msg(`👑 ${why} KONGEMAKT i 10 minutter – du flyr og er udødelig!`, '#ffd23f'); sfx('win');
   burst(P.pos.clone().setY(P.pos.y + 1.5), 0xffd23f, 40, 12);
 }
-function clearPowers() { if (P.tornado) releaseTornado(); P.powers = {}; P.pOrder = []; refreshHat(); if (P.kingCape) { P.kingCape = false; applyCape(G.cape); } P.petRent = null; P.skinRent = null; P.beanT = 0; P.breathing = false; P.tornado = false; P.fish = false; mouthFish.visible = false; if (catMode > 0) { catMode = 0; applySkin(G.skin); } }
+function clearPowers() { if (P.tornado) releaseTornado(); P.powers = {}; P.pOrder = []; refreshHat(); if (P.kingCape) { P.kingCape = false; applyCape(G.cape); } P.petRent = null; P.skinRent = null; P.breathing = false; P.tornado = false; P.fish = false; mouthFish.visible = false; if (catMode > 0) { catMode = 0; applySkin(G.skin); } }
 let gameOverOn = false;
 function damagePlayer(n, from) {
   if (P.invuln > 0 || gameOverOn || hasPower('konge')) return;
@@ -2561,42 +2557,13 @@ function updateMathBubbles(dt) {
     b.s.material.opacity = b.cd > 0 ? 0.35 : 1;
   }
 }
-const beanStands = [];
+// place math bubbles away from caps and the shop so the right thing opens
 {
-  const potMat = new THREE.SpriteMaterial();
-  for (const [bx, bz, side] of [[1, 0, 0], [-1, -1, 1], [2, -2, 2], [-3, 2, 3], [0, 3, 0], [3, 3, 1], [-4, -3, 2], [4, 0, 3]]) {
-    const cx = bx * CELL, cz = bz * CELL;
-    const [x, z, ry] = side === 0 ? [cx + 12, cz - 27.5, PI] : side === 1 ? [cx + 27.5, cz + 12, PI / 2] : side === 2 ? [cx - 12, cz + 27.5, 0] : [cx - 27.5, cz - 12, -PI / 2];
-    const m = mergedMesh([
-      part(BOX, 0x6d4c41, 0, 0.95, 0, 2.4, 1.1, 1.3), part(BOX, 0x8bc34a, 0, 0.95, 0.66, 2.2, 0.7, 0.02),
-      part(CYL, 0x37474f, -0.5, 1.75, 0, 0.35, 0.5, 0.35), part(SPH, 0x5d4037, -0.5, 2.0, 0, 0.32, 0.1, 0.32),
-      part(SPH, 0x795548, 0.3, 1.62, 0.1, 0.16, 0.1, 0.1), part(SPH, 0x8d6e63, 0.55, 1.62, -0.1, 0.16, 0.1, 0.1), part(SPH, 0x795548, 0.75, 1.62, 0.15, 0.16, 0.1, 0.1),
-      part(CYL, 0x888888, 0, 2.1, 0, 0.04, 1.8, 0.04), part(CONE, 0x558b2f, 0, 3.1, 0, 1.7, 0.6, 1.7), part(CONE, 0x8d6e63, 0, 3.15, 0, 0.6, 0.55, 0.6),
-      part(SPH, 0x6d4c41, 0, 3.9, 0, 0.6, 0.35, 0.35, 0, 0, 0.3),
-    ]);
-    m.position.set(x, 0.3, z); m.rotation.y = ry; scene.add(m);
-    const sign = textSprite('🫘 BØNNER', '#558b2f', '#fff'); sign.scale.set(4, 1, 1); sign.position.set(x, 5, z); scene.add(sign);
-    beanStands.push({ pos: new V3(x, 0.3, z), cd: 0 });
-  }
-}
-// place math bubbles away from bean stands, caps and the shop so the right thing opens
-{
-  const busy = [...beanStands.map(b => b.pos), ...pickups.map(k => k.pos), SHOP_POS];
+  const busy = [...pickups.map(k => k.pos), SHOP_POS];
   const free = (x, y, z) => busy.every(p => Math.hypot(p.x - x, p.z - z) > 9 || Math.abs(p.y - y) > 6);
   for (let i = 0, n = 0; n < 45 && i < 400; i++) { const bx = SRI(-N, N), bz = SRI(-N, N), [x, z] = ringPos(bx * CELL, bz * CELL, SR(0, 220), 27.5); if (free(x, 2, z)) { addMathBubble(new V3(x, 2.2, z), false); n++; } }
   const r2 = roofSpots.filter(r => r.w > 6);
   for (let i = 0, n = 0; n < 22 && i < 400; i++) { const r = r2[SRI(0, r2.length - 1)], x = r.x + SR(-r.w / 3, r.w / 3), z = r.z + SR(-r.d / 3, r.d / 3); if (free(x, r.top, z)) { addMathBubble(new V3(x, r.top + 2, z), true); n++; } }
-}
-function giveBeans(s) {
-  P.beanT = 120; s.cd = 30; sfx('pick');
-  msg('🫘 BØNNEKRAFT i 2 minutter! Fisen er MYE kraftigere 💨💨', '#b5e655');
-  burst(s.pos.clone().setY(2), 0x8bc34a, 20, 6);
-}
-function updateBeans(dt) {
-  for (const s of beanStands) {
-    s.cd -= dt;
-    if (!G.settings.math && s.cd <= 0 && Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z) < 4 && Math.abs(P.pos.y - s.pos.y) < 3) giveBeans(s);
-  }
 }
 
 // ---------------------------------------------------------------- MATH
@@ -2733,7 +2700,6 @@ function prizeOptions() {
   const petC = PETS.filter(p => p.id !== G.pet && !(P.petRent && P.petRent.id === p.id));
   const pet = (p => ({ label: `${p.icon} Lån ${p.name} som sidekick i 5 min`, give: () => rentPet(p.id, 300) }))(pick(petC));
   const extra = [
-    { label: '🫘 Superfis i 2 min', give: () => { P.beanT = 120; msg('🫘 BØNNEKRAFT i 2 minutter! 💨💨', '#b5e655'); sfx('pick'); } },
     (n => ({ label: `💰 ${n} ekstra mynter`, give: () => { G.coins += n; sfx('coin'); msg(`💰 +${n} mynter!`, '#ffd23f'); } }))(15 + 5 * curLevel()),
     { label: '❤️ Fullt liv', give: () => { P.hp = 100; sfx('pick'); msg('❤️ Fullt liv!', '#ff8080'); } },
   ];
@@ -2808,7 +2774,6 @@ function findInteract() {
   if (!G.settings.math) return best || carSummon();
   for (const b of mathBubbles) { if (!b.active || b.cd > 0) continue; const d = c.distanceTo(b.s.position); if (d < (hasPower('magnet') ? 14 : 3.2) && d < bd) { bd = d; best = { kind: 'math', b, label: '🧮 Løs', hint: `🧮 ${b.gold ? 'Gyllent mattestykke (x3 mynter)!' : 'Mattestykke!'} Trykk ${KEY('R')} for å løse` }; } }
   for (const k of pickups) { if (!k.active || k.cd > 0) continue; const d = c.distanceTo(tmpV2.copy(k.pos).setY(k.pos.y + 1)); if (d < 3.8 && d < bd) { bd = d; best = { kind: 'cap', k, label: '🧢 Løs', hint: `${CAPS[k.kind].icon} ${CAPS[k.kind].name}: trykk ${KEY('R')} og løs et stykke for å få den` }; } }
-  for (const s of beanStands) { if (s.cd > 0) continue; const d = Math.hypot(P.pos.x - s.pos.x, P.pos.z - s.pos.z); if (d < 4.5 && Math.abs(P.pos.y - s.pos.y) < 3 && d < bd) { bd = d; best = { kind: 'bean', s, label: '🫘 Løs', hint: `🫘 Bønnebod! Trykk ${KEY('R')} og løs et stykke for 2 min superfis` }; } }
   return best || carSummon();
 }
 function doInteract() {
@@ -2840,9 +2805,6 @@ function doInteract() {
   } else if (it.kind === 'cap') {
     const k = it.k;
     askMath(`${CAPS[k.kind].icon} Løs for å få ${CAPS[k.kind].name} i 1 minutt!`, { coins: coinBase(), more: true, reward: `${CAPS[k.kind].icon} ${CAPS[k.kind].name}!`, onCorrect: () => takePickup(k), onWrong: () => { k.cd = 5; }, onSkip: () => { k.cd = 5; } });
-  } else if (it.kind === 'bean') {
-    const s = it.s;
-    askMath('🫘 Løs for en porsjon bønner!', { coins: coinBase(), more: true, reward: '🫘 Bønnekraft!', onCorrect: () => giveBeans(s), onWrong: () => { s.cd = 5; }, onSkip: () => { s.cd = 5; } });
   }
 }
 // ---------------------------------------------------------------- rings
@@ -3042,26 +3004,6 @@ function deflectOrb(e) {
   let nb = null, nd = 1e9; for (const B of bosses) if (B.alive) { const dd = B.center.distanceTo(e.mesh.position); if (dd < nd) { nd = dd; nb = B; } }
   if (nb) e.vel.copy(nb.center).sub(e.mesh.position).normalize().multiplyScalar(90); else e.vel.multiplyScalar(-1.5);
   popup('Retur!', e.mesh.position.clone(), '#c040ff');
-}
-function doFart() {
-  if (P.fartCD > 0 || BR.on || KART.on) return;
-  const beans = P.beanT > 0;
-  P.fartCD = beans ? 0.45 : 1.3;
-  const d = camDir.clone(); if (P.grounded) d.y = Math.max(d.y, 0.25); d.normalize();
-  P.vel.addScaledVector(d, beans ? 52 : 34);
-  if (P.grounded) P.vel.y = Math.max(P.vel.y, beans ? 14 : 9);
-  else if (beans) P.vel.y = Math.max(P.vel.y + 8, 10);   // bean-jet: you can fart-fly!
-  P.climbing = false;
-  const behind = P.pos.clone().setY(P.pos.y + 1.1).addScaledVector(new V3(Math.sin(P.yaw), 0, Math.cos(P.yaw)), -1.8);
-  burst(behind, 0x9acd32, beans ? 40 : 22, beans ? 5 : 3, beans ? 3.6 : 2.6, 0); burst(behind, beans ? 0x6d4c41 : 0xc5e17a, 10, 2, 1.8, 0);
-  popup(pick(beans ? ['BRRRRØØØØT!!! 🫘💨', 'MEGAFIS! 💨💨', 'BØNNEBOOST! 💨'] : ['PRRRT! 💨', 'FRRRP! 💨', 'BRØØØT! 💨', 'Pfffft 💨']), behind, '#b5e655', beans ? 32 : 26);
-  sfx(beans ? 'bigfart' : 'fart', 0.2);
-  if (beans) shockwave(behind, 0x9acd32);
-  for (const e of entities) {
-    if (e.state !== 'ai' || e.type === 'heli' || e.type === 'orb') continue;
-    const p = e.mesh.position; if (p.distanceTo(behind) > (beans ? 9 : 5)) continue;
-    launchEntity(e, tmpV.copy(p).sub(behind).setY(0).normalize().multiplyScalar(beans ? 24 : 14).setY(beans ? 16 : 10));
-  }
 }
 
 // ---------------------------------------------------------------- hat powers: Thor's hammer, lasso, chili fire
@@ -3348,7 +3290,7 @@ function releaseTornado() {
 
 // ---------------------------------------------------------------- input (keyboard + mouse)
 const K = {};
-const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'descend', KeyE: 'whip', KeyB: 'shop', KeyF: 'fart', KeyH: 'help', KeyQ: 'power', KeyR: 'act', KeyG: 'grab', KeyX: 'swingkey', KeyP: 'pause' };
+const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', Space: 'jump', ShiftLeft: 'sprint', ShiftRight: 'sprint', KeyC: 'descend', KeyE: 'whip', KeyB: 'shop', KeyH: 'help', KeyQ: 'power', KeyR: 'act', KeyG: 'grab', KeyX: 'swingkey', KeyP: 'pause' };
 let running = false, shopOpen = false, mathOpen = false, paused = false, locked = false, freeMouse = false;
 const playing = () => running && !shopOpen && !mathOpen && !paused && !gameOverOn && (locked || IS_TOUCH || freeMouse);
 const mouse = { x: innerWidth / 2, y: innerHeight / 2, inside: false };
@@ -3380,7 +3322,6 @@ function onPress(k) {
   if (!playing()) return;
   if (k === 'jump') P.jumpQ = true;
   if (k === 'whip') doWhip();
-  if (k === 'fart') doFart();
   if (k === 'power') powerDown();
   if (k === 'act') doInteract();
   if (k === 'grab') grabOrThrow();
@@ -3537,7 +3478,6 @@ function setupTouch() {
   holdBtn('bGrab', grabOrThrow);
   holdBtn('bJump', () => { K.jump = true; P.jumpQ = true; }, () => { K.jump = false; });
   holdBtn('bWhip', doWhip);
-  holdBtn('bFart', doFart);
   holdBtn('bPower', powerDown, powerUp);
   holdBtn('bDown', () => { K.descend = true; }, () => { K.descend = false; });
   holdBtn('bAct', () => { if (playing()) doInteract(); });
@@ -3639,7 +3579,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261209172441';
+const BUILD = '20261209173358';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
@@ -4225,7 +4165,7 @@ $('play').addEventListener('click', () => {
   const sw = IS_TOUCH ? 'Hold 🕸️-knappen og se langs gata for å svinge!' : 'Hold venstre museknapp og se langs gata for å svinge! 🕸️';
   setTimeout(() => msg(sw, '#fff'), 800);
   if (G.settings.math) setTimeout(() => msg(`🧮 Finn de lilla ?-boblene og trykk ${KEY('R')}! 3 riktige på rad = 🎁 premiekiste` , '#d9b8ff'), 4200);
-  setTimeout(() => msg(`Gå mot en vegg for å klatre · fis = ${IS_TOUCH ? '💨-knappen' : 'F'} · bønneboder gir superfis 🫘`, '#ffe680'), 7600);
+  setTimeout(() => msg('Gå mot en vegg for å klatre 🧗', '#ffe680'), 7600);
 });
 
 // ---------------------------------------------------------------- shop
@@ -4433,8 +4373,7 @@ function updatePlayer(dt) {
 function updatePlayerCommon(dt) {
   updatePowers(dt);
   P.invuln -= dt; P.lastHurt += dt; if (P.lastHurt > 6) P.hp = Math.min(100, P.hp + 3 * dt);
-  P.whipCD -= dt; P.whipT -= dt; P.fartCD -= dt; P.frostCD -= dt;
-  if (P.beanT > 0) { P.beanT -= dt; if (P.beanT <= 0) msg('🫘 Bønnekraften er brukt opp', '#ccc'); }
+  P.whipCD -= dt; P.whipT -= dt; P.frostCD -= dt;
 
   if (P.pulling) {
     const e = P.pulling, hp = tmpV.copy(P.pos).setY(P.pos.y + 3.2 + TYPES[e.type].hh * 0.5);
@@ -4517,7 +4456,6 @@ function drawMinimap() {
   dot(0, 0, 3, '#ffd23f');
   for (const R of rings) if (R.active) dot(R.pos.x, R.pos.z, 1.4, '#33e0ff');
   if (G.settings.math) for (const m of mathBubbles) if (m.active) dot(m.pos.x, m.pos.z, 1.5, m.gold ? '#ffd23f' : '#c08bff');
-  for (const s of beanStands) dot(s.pos.x, s.pos.z, 2, '#8bc34a');
   dot(CAGE_POS.x, CAGE_POS.z, 2.4, '#ffc107');
   for (const k of pickups) if (k.active) dot(k.pos.x, k.pos.z, 2.2, '#' + CAPS[k.kind].color.toString(16).padStart(6, '0'));
   for (const e of entities) {
@@ -5226,7 +5164,7 @@ function catFeed() {
 }
 function catKos() {
   CAT.kos++; CAT.kosT = 1.6; sfx('pick');
-  popup(!CAT.fed && CAT.kos % 2 === 0 ? 'Mjau! Hvor er fisken? 🐟' : pick(['Purrrr 💕', 'Mrrrr 😻', 'Purr purr 💗', 'Mjaaau 💕', 'Kos! 😽']), catHeadPos().setY(CAT_POS.y + 10), '#ff8fc0', 28);
+  popup(!CAT.fed && CAT.kos % 2 === 0 ? 'Mjau! Hvor er fisken? 🐟' : pick(['Purrrr 💕', 'Mrrrr 😻', 'Purr purr 💗', 'Mjaaau 💕', 'Kos! 💗']), catHeadPos().setY(CAT_POS.y + 10), '#ff8fc0', 28);
   catCheck();
 }
 function catCheck() {
@@ -5599,7 +5537,7 @@ function kartHint() {
 // ---------------------------------------------------------------- 🐊 KROKODILLEBROEN: glass plates high above a pool of crocodiles and sharks
 // A blue police box teleports you to the start tower. 10 rows of 3 glass plates lead over to the finish tower.
 // Each row has a math question and the plates show three answers: only the right plate holds. Fall down = teleported to the park.
-// No superpowers (and no tongue-swinging or farting) while you are on the bridge. Make it all the way over = 👑 KONGEMAKT.
+// No superpowers (and no tongue-swinging) while you are on the bridge. Make it all the way over = 👑 KONGEMAKT.
 // The bridge is SECRET: it stands far out over the sea and can't be seen until you step into a police box (one near each corner
 // of the city, no sign – just stand next to it and press R). Big glass plates: 7.8 × 7.2 m, so it is easy to land on the one you choose.
 const BRIDGE = { on: false, rows: [], boxes: [], cur: 0, q: null, saved: null, labels: [], X: 0, Z: -(CITY + 320), H: 30, ROWS: 10,
@@ -5681,9 +5619,9 @@ function startBridge(box) {
   BR.entry = box || BR.boxes.find(b => !b.up);
   if (MG) endMini();
   // no superpowers on the bridge: put them away and give them back afterwards
-  BR.saved = { powers: { ...P.powers }, pOrder: [...P.pOrder], kingCape: P.kingCape, beanT: P.beanT };
+  BR.saved = { powers: { ...P.powers }, pOrder: [...P.pOrder], kingCape: P.kingCape };
   if (P.tornado) releaseTornado();
-  P.powers = {}; P.pOrder = []; P.breathing = false; P.beanT = 0; refreshHat();
+  P.powers = {}; P.pOrder = []; P.breathing = false; refreshHat();
   if (P.kingCape) { P.kingCape = false; applyCape(G.cape); }
   if (P.held) { recycle(P.held); P.held = null; } if (P.pulling) { recycle(P.pulling); P.pulling = null; }
   if (P.lasso && P.lasso.e) recycle(P.lasso.e); P.lasso = null;
@@ -5702,7 +5640,7 @@ function leaveBridge(down, won = false) {
   BR.on = false; if (!won) BR.grp.visible = false;
   const s = BR.saved; BR.saved = null;
   if (s && !won) {
-    P.powers = s.powers; P.pOrder = s.pOrder.filter(k => P.powers[k] > 0); P.beanT = s.beanT; refreshHat();
+    P.powers = s.powers; P.pOrder = s.pOrder.filter(k => P.powers[k] > 0); refreshHat();
     if (s.kingCape && P.powers.konge) { P.kingCape = true; applyCape(KING_CAPE); }
   }
   for (const l of BR.labels) l.sprite.visible = false;
@@ -6136,7 +6074,6 @@ function update(dt) {
   updatePickups(dt);
   updateCoins(dt);
   updateMathBubbles(dt);
-  updateBeans(dt);
   updateRings(dt);
   updateParticles(dt);
   updateWaves(dt);
@@ -6167,7 +6104,6 @@ function update(dt) {
   if (uf % 10 === 0) {
     const fx = [];
     for (const k of P.pOrder) fx.push(`${CAPS[k].icon} ${CAPS[k].name} ${fmtT(P.powers[k])}`);
-    if (P.beanT > 0) fx.push(`🫘 Superfis ${fmtT(P.beanT)}`);
     if (P.petRent) { const d = PETS.find(p => p.id === P.petRent.id); fx.push(`${d.icon} ${d.name} ${fmtT(P.petRent.t)}`); }
     if (P.skinRent) fx.push(`🎨 Prøveskin ${fmtT(P.skinRent.t)}`);
     if (catMode > 0) fx.push(`🐈 Ragdoll ${fmtT(catMode)}`);
