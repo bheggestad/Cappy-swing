@@ -586,7 +586,7 @@ bucketMesh(roofB, roofMat);
   const water = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshStandardMaterial({ color: 0x2f6f96, roughness: 0.25, metalness: 0.3 }));
   water.rotation.x = -PI / 2; water.position.y = -1.5; scene.add(water);
   const quay = new THREE.Mesh(new THREE.BoxGeometry(CITY * 2 + 60, 1.5, CITY * 2 + 60), new THREE.MeshStandardMaterial({ color: 0x6d6a63 }));
-  quay.position.y = -0.76; scene.add(quay);
+  quay.position.y = -0.9; scene.add(quay); // top 15 cm below the asphalt (at -0.01 they flickered against each other from high up)
   const sw = new THREE.Mesh(mergeGeometries(sidewalkGeos), new THREE.MeshStandardMaterial({ map: sidewalkTex, roughness: 0.9 }));
   sw.receiveShadow = true; scene.add(sw);
   const lanes = [], crossings = [];
@@ -606,8 +606,8 @@ bucketMesh(roofB, roofMat);
       crossings.push(new THREE.PlaneGeometry(4, 1.1).rotateX(-PI / 2).translate(x + 12, 0.025, z + s * 2));
     }
   }
-  scene.add(new THREE.Mesh(mergeGeometries(lanes), new THREE.MeshStandardMaterial({ color: 0xe8b923, roughness: 0.8 })));
-  const cr = new THREE.Mesh(mergeGeometries(crossings), new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.8 }));
+  scene.add(new THREE.Mesh(mergeGeometries(lanes), new THREE.MeshStandardMaterial({ color: 0xe8b923, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 })));
+  const cr = new THREE.Mesh(mergeGeometries(crossings), new THREE.MeshStandardMaterial({ color: 0xdedede, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   cr.receiveShadow = true; scene.add(cr);
 }
 function instanced(parts, positions, rot = false) {
@@ -3639,7 +3639,7 @@ const API_URL = (() => {
 })();
 const HAS_SERVER = !!(GS || API_URL);
 // tablets and home-screen apps can hang on to an old copy of the page: check for a newer build and reload (only while on the start screen)
-const BUILD = '20261208063223';
+const BUILD = '20261209171550';
 function checkUpdate() {
   if (GS || !/^https?:/.test(location.protocol) || running) return;
   fetch(location.href.split('#')[0], { cache: 'reload' }).then(r => r.text()).then(t => {
