@@ -284,6 +284,9 @@ window.addEventListener('error', function (e) { window.cappyFail('Feil: ' + (e.m
     <div class="wallet">⭐ <span id="sPts">0</span> poeng &nbsp;·&nbsp; 🪙 <span id="sCoins">0</span> mynter</div>
     <div id="exRow" style="margin:6px 0">Veksle (10 poeng = 1 mynt):
       <button data-ex="100">100 poeng</button><button data-ex="1000">1000 poeng</button><button data-ex="all">Alt</button></div>
+    <div id="cxRow" style="margin:6px 0">Veksle mynter til poeng (1 mynt = 10 poeng):
+      <button data-cx="10">10 mynter</button><button data-cx="100">100 mynter</button><button data-cx="all">Alle</button></div>
+    <div id="cxOff" style="margin:6px 0">🧮 Læreren har bestemt at bare matte gir poeng, så mynter kan ikke veksles til poeng.</div>
     <div id="mathNote" style="margin:6px 0">🧮 Mynter tjener du ved å løse mattestykker – se etter de lilla ?-boblene i byen!</div>
     <div id="tabs"></div>
     <div id="items"></div>
@@ -4186,6 +4189,9 @@ function equip(slot, id) {
 function renderShop() {
   $('sPts').textContent = G.points; $('sCoins').textContent = G.coins;
   $('exRow').classList.toggle('hidden', G.settings.math); $('mathNote').classList.toggle('hidden', !G.settings.math);
+  const cxOff = !!(ROOM.cfg && ROOM.cfg.mo);   // teacher chose "only math gives points"
+  $('cxRow').classList.toggle('hidden', cxOff); $('cxOff').classList.toggle('hidden', !cxOff);
+  document.querySelectorAll('[data-cx]').forEach(b => { b.disabled = G.coins < (b.dataset.cx === 'all' ? 1 : +b.dataset.cx); });
   const tabs = $('tabs'); tabs.innerHTML = '';
   for (const c of CATS) {
     const b = document.createElement('button'); b.className = 'tab' + (c.id === shopTab ? ' active' : ''); b.textContent = c.name;
@@ -4214,7 +4220,18 @@ function renderShop() {
 document.querySelectorAll('[data-ex]').forEach(b => b.addEventListener('click', () => {
   const n = b.dataset.ex === 'all' ? G.points - G.points % 10 : +b.dataset.ex;
   if (n > G.points || n <= 0) return;
-  G.points -= n; G.coins += n / 10; sfx('coin'); save(); renderShop();
+  G.points -= n; G.run.pts = Math.max(0, G.run.pts - n);   // spent points leave today's highscore too (else coins -> points could be looped)
+  G.coins += n / 10; sfx('coin'); save(); renderShop();
+}));
+// coins -> points (same rate the other way, so swapping back and forth gives nothing). Counts on today's highscore.
+document.querySelectorAll('[data-cx]').forEach(b => b.addEventListener('click', () => {
+  if (ROOM.cfg && ROOM.cfg.mo) return;
+  const n = b.dataset.cx === 'all' ? Math.floor(G.coins) : +b.dataset.cx;
+  if (n > G.coins || n <= 0) return;
+  const pts = n * 10;
+  G.coins -= n; G.points += pts; G.total += pts; G.run.pts += pts;
+  if (!G.run.date) G.run.date = todayStr();
+  sfx('cash'); save(); renderShop();
 }));
 $('closeShop').addEventListener('click', closeShop);
 
